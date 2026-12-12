@@ -97,11 +97,15 @@
       color: var(--bg);
       transform: translate(3px, 3px);
     }
+      /* growing hello */
+    #hello-grow { width: min(90vw, 760px); height: min(42vw, 340px); margin-bottom: 1rem; touch-action: pan-y; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   </style>
 </head>
 <body>
 
-  <h1>hello</h1>
+  <h1 class="sr-only">hello</h1>
+  <div id="hello-grow" aria-hidden="true"></div>
   <p>hey i’m dolma, an aspiring  designer exploring textures, noise, glitch aesthetics and micro animations.</p>
   <p>browse my portfolio for static & motion work, or view my résumé for background & skills.</p>
   
@@ -110,5 +114,7 @@
     <a class="btn" href="resume.html">résumé</a>
   </div>
 
+  <script src="assets/p5.min.js"></script>
+  <script src="assets/hello-edges.js"></script>
 </body>
 </html>
