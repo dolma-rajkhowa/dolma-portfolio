@@ -20,6 +20,8 @@
   <link rel="icon" href="assets/hello-icon.png">
   <link rel="preload" as="font" type="font/woff2" href="assets/font_orbit_latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/font_pixlefy_latin.woff2" crossorigin>
+  <link rel="preload" as="image" href="assets/hello-first.webp">
+  <link rel="preload" as="image" href="assets/hello-texture.webp">
 
   <style>
     @font-face { font-family: 'Orbit'; src: url('assets/font_orbit_latin.woff2') format('woff2'), url('assets/font_orbit.ttf') format('truetype'); font-display: swap; }
@@ -54,12 +56,13 @@
     .art { z-index: 0; }
     .art canvas { opacity: 0; transition: opacity .5s; touch-action: pinch-zoom; }
     .art-ready .art canvas { opacity: 1; }
-    .art img {                       /* same place and size as the live version, so the swap is invisible */
+    .art img {                       /* same place and size as the moving version, so the swap is invisible */
       position: absolute; left: 50%; top: 45.5%;
       width: calc(min(100vw, 177.78vh) * .6929 * var(--zoom, 1)); height: auto; max-width: none;
       transform: translate(-50%, -50%);
     }
-    .art-ready .art img { visibility: hidden; }
+    .art-ready .art img { visibility: hidden; transition: visibility 0s .5s; }
+    .art video { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
     @media (max-aspect-ratio: 3/4) { :root { --zoom: 1.34; } }
 
     /* ---- real text and links, on top. empty space lets taps through to the glass ---- */
@@ -105,7 +108,11 @@
 
   <div class="art" aria-hidden="true">
     <img id="hello-still" src="assets/hello-still.webp" width="872" height="328" alt="" fetchpriority="high">
-    <canvas id="glass"></canvas>
+    <video id="hello-video" muted loop playsinline preload="none" tabindex="-1">
+      <source src="assets/hello-loop.av1.mp4" type='video/mp4; codecs="av01.0.04M.08"'>
+      <source src="assets/hello-loop.mp4" type='video/mp4; codecs="avc1.640028"'>
+    </video>
+    <canvas id="glass" data-first="assets/hello-first.webp" data-texture="assets/hello-texture.webp"></canvas>
   </div>
 
   <header>
@@ -126,7 +133,7 @@
     <p class="hint">tap anywhere to crack the glass</p>
   </main>
 
-  <script src="assets/hello-look.js"></script>
-  <script src="assets/hello-glass.js"></script>
+  <script src="assets/hello-look.js?v=2"></script>
+  <script src="assets/hello-glass.js?v=2"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 
    You never need to edit this file. The look lives in hello-look.js:
    tune it on the board in the p5 sketch, press "Copy P", paste it there.
-   Page choices (opening crack, word size, files) are in PAGE just below.
+   Page choices (opening crack, word size) are in PAGE just below.
 */
 (() => {
 'use strict';
@@ -19,12 +19,13 @@ const PAGE = {
   maxPixels: 4.2e6,         // sharpness limit, so big screens stay smooth
 };
 
-// Where hello-still.webp sits inside the full 16:9 artwork: left, top, right, bottom (0 to 1)
-const PICTURE = [193 / 1258.5, 190.95 / 707.9, 1065 / 1258.5, 518.95 / 707.9];
+// The word is kept small and exact: these 560 x 224 pixels are cut out of the 16:9 video at this place
+// (left, top, right, bottom, 0 to 1). In the files their brightness and two colour layers sit on top of each other.
+const TILE = { w: 560, h: 224, rim: [2, 4], at: [0.278219, 0.341787, 0.723370, 0.658213] };
 
-// The look was tuned in the p5 preview pane, 1263 x 1057 real pixels. Edge lines and glass are sized
+// The look was tuned in the p5 preview pane, 839 x 704 at 1.5 pixels per pixel. Everything is measured
 // from that, so the page looks the same as the pane on a phone, a laptop or a 4K screen.
-const REF = { w: 1263, aspect: 1263 / 1057, density: 1.5 };
+const PANE = { w: 839, h: 704, density: 1.5 };
 
 const COMP_OPS = ['Over','Under','Add','Subtract','Subtractive','Multiply','Divide','Screen','Overlay','Hard Light','Soft Light','Linear Light','Vivid Light','Pin Light','Hard Mix','Dodge','Burn Color','Burn Linear','Difference','Exclude','Chroma Difference','Luminance Difference','Maximum','Minimum','Average','Brightest','Dimmest','Lighter Color','Darker Color','Negate','Inverse','Reflect','Glow','Heat','Freeze','Atop','Inside','Outside','Xor','Inside Luminance','Outside Luminance','Stencil Luminance','Color','Hue'];
 const EXTEND = ['Hold','Zero','Repeat','Mirror'];
@@ -35,7 +36,7 @@ const DISP_CH = ['Red','Green','Blue','Alpha','None'];
 const EMBOSS = ['Prev & Cur','Cur & Next','Prev & Next'];
 const ASCII_SETS = ['Dense','Blocks','Binary','Glitch'];
 const ASCII_COLOR = ['Original','Tint','Mono'];
-const MAX_RAYS = 64, MAX_SEEDS = 96;
+const MAX_RAYS = 48, MAX_SEEDS = 48;
 
 const idx = (list, v) => Math.max(0, list.indexOf(v));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -43,7 +44,7 @@ const rad = d => d * Math.PI / 180;
 const rgb = h => { const n = parseInt((h || '#ffffff').slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const on = v => v ? 1 : 0;
 
-// ---- Shaders: the same ones as in the p5 sketch ----
+// ---- Shaders: the same maths as in the p5 sketch ----
 const TD_GLSL_COMMON = `
 float tdLuma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
@@ -160,7 +161,12 @@ uniform vec2 uRes;
 uniform sampler2D uSrc;
 uniform sampler2D uDisp;
 uniform vec3 uBaseCol;
-uniform vec4 uFlags;
+uniform float uText;
+uniform float uAspect;
+uniform float uTime;
+uniform vec4 uPane;
+uniform vec4 uMap;
+uniform vec2 uPx;
 uniform vec4 uKey;
 uniform vec4 uXform;
 uniform vec4 uXform2;
@@ -222,17 +228,16 @@ vec2 applyLens(vec2 uv, out float m) {
 
 vec4 sampleRaw(vec2 uv) {
   vec2 p = uv - 0.5 - uXform.xy;
-  p.x *= uFlags.w;
+  p.x *= uAspect;
   float ca = cos(uXform2.x), sa = sin(uXform2.x);
   p = vec2(p.x * ca - p.y * sa, p.x * sa + p.y * ca);
-  p.x /= uFlags.w;
+  p.x /= uAspect;
   p *= vec2(uXform2.y, uXform2.z);
   p /= max(abs(uXform.zw), vec2(0.01));
   vec2 suv = p + 0.5;
   float m = 1.0;
   suv = tdExtendUV(suv, uKey.w, m);
-  vec2 texUv = vec2(suv.x, uFlags.x > 0.5 ? (1.0 - suv.y) : suv.y);
-  vec4 c = texture2D(uSrc, texUv) * m;
+  vec4 c = texture2D(uSrc, (suv - uMap.xy) / uMap.zw + 0.5) * m;
   if (uKey.x > 0.5) {
     float mx = max(c.r, max(c.g, c.b));
     c.a = smoothstep(uKey.y, uKey.y + max(uKey.z, 0.001), mx);
@@ -256,11 +261,11 @@ vec4 sampleStage(vec2 uv) {
   float dm = 1.0;
   if (uDisp1.x > 0.5) {
     vec4 dMap;
-    if (uDisp1.y < 0.5) dMap = texture2D(uDisp, uv);
+    if (uDisp1.y < 0.5) dMap = texture2D(uDisp, (uv - 0.5) * uPane.zw + uPane.xy);
     else if (uDisp1.y < 1.5) dMap = sampleRaw(uv);
     else {
-      float n1 = tdNoise(uv * 6.0 + uFlags.z * 0.3);
-      float n2 = tdNoise(uv * 6.0 + vec2(9.2, 4.1) - uFlags.z * 0.25);
+      float n1 = tdNoise(uv * 6.0 + uTime * 0.3);
+      float n2 = tdNoise(uv * 6.0 + vec2(9.2, 4.1) - uTime * 0.25);
       dMap = vec4(n1, n2, n1, 1.0);
     }
     float hx = uDisp1.z > 3.5 ? 0.0 : (pickDispCh(dMap, uDisp1.z) - uDisp2.x) * uDisp2.z;
@@ -281,7 +286,7 @@ vec4 sampleStage(vec2 uv) {
     rgb = pow(max(rgb, vec3(0.0001)), vec3(1.0 / max(uLvl1.w, 0.05)));
     rgb = mix(rgb, 1.0 - rgb, uLvl2.w);
     rgb = clamp(rgb, 0.0, 1.0);
-    if (uFlags.y < 0.5) {
+    if (uText < 0.5) {
       // BG layer: blend opacity over Page Base Color so White-Page or Dark-Room both work
       c.rgb = mix(uBaseCol, rgb, uLvl2.y);
       c.a = 1.0;
@@ -314,11 +319,11 @@ vec4 sampleStage(vec2 uv) {
 }
 
 void main() {
-  vec2 uv = gl_FragCoord.xy / uRes;
+  vec2 uv = (gl_FragCoord.xy / uRes - uPane.xy) / uPane.zw + 0.5;
   vec4 c = sampleStage(uv);
 
   if (uEdge1.x > 0.5) {
-    vec2 s = vec2(uEdge2.x) / uRes;
+    vec2 s = uEdge2.x * uPx;
     float tl = tdChan(sampleStage(uv + vec2(-s.x,  s.y)), uEdge1.y);
     float tc = tdChan(sampleStage(uv + vec2( 0.0,  s.y)), uEdge1.y);
     float tr = tdChan(sampleStage(uv + vec2( s.x,  s.y)), uEdge1.y);
@@ -335,7 +340,7 @@ void main() {
   }
 
   if (uEmb1.x > 0.5) {
-    vec2 dir = vec2(cos(uEmb2.z), sin(uEmb2.z)) * (uEmb2.y / uRes);
+    vec2 dir = vec2(cos(uEmb2.z), sin(uEmb2.z)) * (uEmb2.y * uPx);
     float cur = tdChan(c, uEmb1.y);
     float prv = tdChan(sampleStage(uv - dir), uEmb1.y);
     float nxt = tdChan(sampleStage(uv + dir), uEmb1.y);
@@ -372,6 +377,7 @@ uniform vec2 uRes;
 uniform sampler2D uBg;
 uniform sampler2D uTxt;
 uniform sampler2D uField;
+uniform vec4 uPane;
 uniform vec4 uComp1;
 uniform vec4 uOvXform;
 uniform float uOvRot;
@@ -382,12 +388,12 @@ void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   vec4 bgC = texture2D(uBg, uv);
 
-  vec2 p = uv - 0.5 - uOvXform.xy;
+  vec2 p = (uv - uPane.xy) / uPane.zw - uOvXform.xy;
   float ca = cos(uOvRot), sa = sin(uOvRot);
   p = vec2(p.x * ca - p.y * sa, p.x * sa + p.y * ca);
   p /= max(abs(uOvXform.zw), vec2(0.01));
   float om = 1.0;
-  vec2 ouv = tdExtendUV(p + 0.5, uComp1.w, om);
+  vec2 ouv = tdExtendUV(p * uPane.zw + uPane.xy, uComp1.w, om);
   vec4 txtC = texture2D(uTxt, ouv) * om;
 
   vec4 A = uComp1.y > 0.5 ? bgC : txtC;
@@ -410,8 +416,8 @@ const FIELD_FRAG = `
 precision highp float;
 uniform vec2 uRes;
 uniform sampler2D uPrev;
-uniform vec4 uRays[64];
-uniform vec4 uSeeds[96];
+uniform vec4 uRays[48];
+uniform vec4 uSeeds[48];
 uniform vec3 uSlope;
 uniform vec2 uCount;
 
@@ -422,7 +428,7 @@ void main() {
 
   float d1 = 1e9, d2 = 1e9;
   vec4 a = vec4(0.0), b = vec4(0.0);
-  for (int j = 0; j < 96; j++) {
+  for (int j = 0; j < 48; j++) {
     if (float(j) >= uCount.y) break;
     vec4 S = uSeeds[j];
     if (S.w <= 0.0) continue;
@@ -434,7 +440,7 @@ void main() {
 
   float best = 1e9;
   vec2 away = vec2(0.0, -1.0);
-  for (int i = 0; i < 64; i++) {
+  for (int i = 0; i < 48; i++) {
     if (float(i) >= uCount.x) break;
     vec4 R = uRays[i];
     vec2 ab = R.zw - R.xy;
@@ -460,42 +466,37 @@ void main() {
   gl_FragColor = vec4(mix(col, prev, uSlope.z), 1.0);
 }`;
 
+// The seven colours of the rainbow are worked out once here and written into the shaders as plain numbers.
+const spectrum = x => [0, 4, 2].map(o => clamp(Math.abs((clamp(x, 0, 1) * 0.8 * 6 + o) % 6 - 3) - 1, 0, 1) + 0.05);
+const shares = n => { const c = Array.from({ length: n }, (_, k) => spectrum(k / (n - 1))), sum = [0, 1, 2].map(i => c.reduce((a, v) => a + v[i], 0)); return c.map(v => v.map((x, i) => x / sum[i])); };
+const glsl = v => `vec${v.length}(${v.map(x => x.toFixed(6)).join(', ')})`;
+const WAVES = shares(7), TAPS = shares(9);
+const waveRow = (i, from) => glsl([0, 1, 2, 3].map(k => WAVES[from + k] ? WAVES[from + k][i] : 0));
+
 const LIGHT_FRAG = `
 precision highp float;
 uniform vec2 uRes;
 uniform sampler2D uField;
 uniform vec2 uEdgeStep;
 uniform vec3 uBend;
-uniform int uWaves;
-
-vec3 spectrum(float x) {
-  x = clamp(x, 0.0, 1.0) * 0.8;
-  return clamp(abs(mod(x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-}
 
 void main() {
   vec2 here = gl_FragCoord.xy;
-  float bend = uBend.x;
-  float gap = max(0.75, bend * (1.0 + uBend.y) * 1.15 / 32.0);
+  float gap = max(0.75, uBend.x * (1.0 + uBend.y) * 1.15 / 32.0);
   float reach = gap * 1.5;
-  float waves = float(uWaves);
-  vec3 light = vec3(0.0), total = vec3(0.0);
-  for (int c = 0; c < 7; c++) {
-    if (c >= uWaves) break;
-    total += spectrum(float(c) / (waves - 1.0)) + 0.05;
-  }
+  vec4 waveA = 1.0 + uBend.y * vec4(-1.0, -0.666667, -0.333333, 0.0);
+  vec4 waveB = 1.0 + uBend.y * vec4(0.333333, 0.666667, 1.0, 0.0);
+  vec4 a = vec4(0.0), b = vec4(0.0);
   for (int k = -32; k <= 32; k++) {
-    vec2 from = here + vec2(float(k) * gap, 0.0);
-    vec3 f = texture2D(uField, from / uRes).rgb;
-    float throwBy = bend * (f.g - 0.5) * 2.0 * f.b;
-    for (int c = 0; c < 7; c++) {
-      if (c >= uWaves) break;
-      float t = float(c) / (waves - 1.0);
-      float land = from.x + throwBy * (1.0 + uBend.y * (t - 0.5) * 2.0);
-      light += (spectrum(t) + 0.05) * max(0.0, 1.0 - abs(land - here.x) / reach);
-    }
+    float off = float(k) * gap;
+    vec3 f = texture2D(uField, vec2(here.x + off, here.y) / uRes).rgb;
+    float throwBy = uBend.x * (f.g - 0.5) * 2.0 * f.b;
+    a += max(vec4(0.0), 1.0 - abs(off + throwBy * waveA) / reach);
+    b += max(vec4(0.0), 1.0 - abs(off + throwBy * waveB) / reach);
   }
-  light /= total * (reach / gap);
+  vec3 light = vec3(dot(a, ${waveRow(0, 0)}) + dot(b, ${waveRow(0, 4)}),
+                    dot(a, ${waveRow(1, 0)}) + dot(b, ${waveRow(1, 4)}),
+                    dot(a, ${waveRow(2, 0)}) + dot(b, ${waveRow(2, 4)})) * gap / reach;
 
   vec2 uv = here / uRes;
   float tiltJump = abs(texture2D(uField, uv + vec2(uEdgeStep.x, 0.0)).g - texture2D(uField, uv - vec2(uEdgeStep.x, 0.0)).g)
@@ -516,12 +517,6 @@ uniform vec4 uLook;
 uniform vec4 uLamp;
 uniform float uSoft;
 uniform float uCausticAdd;
-uniform int uTaps;
-
-vec3 spectrum(float x) {
-  x = clamp(x, 0.0, 1.0) * 0.8;
-  return clamp(abs(mod(x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-}
 
 // compFbo is bottom-up WebGL texture; convert from top-down uv after mirroring
 vec3 pageAt(vec2 uv) {
@@ -547,16 +542,11 @@ void main() {
   float shift = (f.r - uLook.y) * uLook.x * broken;
   vec2 base = mix(uv, (uv - 0.5) * uLook.z + 0.5, broken);
 
-  float taps = float(uTaps);
-  vec3 col = vec3(0.0), total = vec3(0.0);
-  for (int k = 0; k < 9; k++) {
-    if (k >= uTaps) break;
-    float fk = float(k) / (taps - 1.0);
-    vec3 w = spectrum(fk) + 0.05;
-    col += pageAt(base + vec2(shift * (1.0 + uLook.w * (fk - 0.5) * 2.0), 0.0)) * w;
-    total += w;
+  vec3 col = vec3(0.0);
+  if (broken < 0.002) col = pageAt(base);
+  else {
+${TAPS.map((w, k) => `    col += pageAt(base + vec2(shift * (1.0 + uLook.w * ${(k / 4 - 1).toFixed(2)}), 0.0)) * ${glsl(w)};`).join('\n')}
   }
-  col /= total;
 
   // Exact hello-glass.jpg multiplicative warm-lamp / cool-room lighting
   vec3 l = sampleRawLight(base + vec2(shift, 0.0));
@@ -654,113 +644,104 @@ void main() {
 
 const QUAD_VERT = 'attribute vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }';
 
-// Puts a video frame or picture on the page at a given place, with a flat colour around it.
-const PLACE_FRAG = `
+// Puts brightness and the two colour layers of a frame back together into normal colour.
+const UNPACK_FRAG = `
 precision highp float;
 uniform vec2 uRes;
 uniform sampler2D uTex;
-uniform vec4 uBox;
-uniform vec3 uFill;
+uniform vec2 uRim;
 void main() {
-  vec2 v = (gl_FragCoord.xy / uRes - uBox.xy) / uBox.zw + 0.5;
-  float inside = step(0.0, v.x) * step(v.x, 1.0) * step(0.0, v.y) * step(v.y, 1.0);
-  gl_FragColor = vec4(mix(uFill, texture2D(uTex, v).rgb, inside), 1.0);
+  vec2 p = gl_FragCoord.xy;
+  vec2 at = vec2(p.x / uRes.x, (uRes.y - p.y) / uRes.y / 3.0);
+  float y = texture2D(uTex, at).r;
+  float cb = texture2D(uTex, at + vec2(0.0, 1.0 / 3.0)).r - 0.501961;
+  float cr = texture2D(uTex, at + vec2(0.0, 2.0 / 3.0)).r - 0.501961;
+  float r = y + 1.5748 * cr, b = y + 1.8556 * cb;
+  vec2 inside = step(uRim, p) * step(p, uRes - uRim);
+  gl_FragColor = vec4(clamp(vec3(r, (y - 0.2126 * r - 0.0722 * b) / 0.7152, b), 0.0, 1.0) * inside.x * inside.y, 1.0);
 }`;
 
-// Enlarges the saved picture without blur: a smooth curve through 4 x 4 pixels, then every edge is
-// pulled back to full contrast between the darkest and lightest pixel next to it.
-const PICTURE_FRAG = `
+// Shows the finished page in the lamp's light, where the glass is still whole.
+const SHOW_FRAG = `
 precision highp float;
 uniform vec2 uRes;
 uniform sampler2D uTex;
-uniform vec2 uTexSize;
-uniform vec4 uBox;
-uniform float uCrisp;
-vec4 cubic(float t) {
-  return vec4(((-0.5 * t + 1.0) * t - 0.5) * t, (1.5 * t - 2.5) * t * t + 1.0, ((-1.5 * t + 2.0) * t + 0.5) * t, (0.5 * t - 0.5) * t * t);
-}
-vec3 tx(vec2 p) { return texture2D(uTex, (clamp(p, vec2(0.0), uTexSize - 1.0) + 0.5) / uTexSize).rgb; }
-void main() {
-  vec2 v = (gl_FragCoord.xy / uRes - uBox.xy) / uBox.zw + 0.5;
-  if (v.x < 0.0 || v.x > 1.0 || v.y < 0.0 || v.y > 1.0) { gl_FragColor = vec4(1.0); return; }
-  if (uCrisp < 0.5) { gl_FragColor = vec4(texture2D(uTex, v).rgb, 1.0); return; }
-  vec2 p = v * uTexSize - 0.5, i = floor(p), f = p - i;
-  vec4 wx = cubic(f.x), wy = cubic(f.y);
-  vec3 col = vec3(0.0), lo00 = vec3(1.0), lo10 = vec3(1.0), lo01 = vec3(1.0), lo11 = vec3(1.0), hi00 = vec3(0.0), hi10 = vec3(0.0), hi01 = vec3(0.0), hi11 = vec3(0.0);
-  for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
-    vec3 c = tx(i + vec2(float(x) - 1.0, float(y) - 1.0));
-    float a = x == 0 ? wx.x : x == 1 ? wx.y : x == 2 ? wx.z : wx.w, b = y == 0 ? wy.x : y == 1 ? wy.y : y == 2 ? wy.z : wy.w;
-    col += c * a * b;
-    if (x < 3 && y < 3) { lo00 = min(lo00, c); hi00 = max(hi00, c); }
-    if (x > 0 && y < 3) { lo10 = min(lo10, c); hi10 = max(hi10, c); }
-    if (x < 3 && y > 0) { lo01 = min(lo01, c); hi01 = max(hi01, c); }
-    if (x > 0 && y > 0) { lo11 = min(lo11, c); hi11 = max(hi11, c); }
-  }
-  vec3 lo = mix(mix(lo00, lo10, f.x), mix(lo01, lo11, f.x), f.y), hi = mix(mix(hi00, hi10, f.x), mix(hi01, hi11, f.x), f.y);
-  vec3 t = clamp((col - lo) / max(hi - lo, vec3(0.001)), 0.0, 1.0);
-  t = clamp((t - 0.5) * (1.0 + 0.6 * uCrisp) + 0.5, 0.0, 1.0);
-  t = t * t * (3.0 - 2.0 * t);
-  gl_FragColor = vec4(mix(clamp(col, 0.0, 1.0), lo + (hi - lo) * t, clamp(uCrisp, 0.0, 1.0)), 1.0);
-}`;
-
-const COPY_FRAG = `
-precision highp float;
-uniform vec2 uRes;
-uniform sampler2D uTex;
-void main() { gl_FragColor = vec4(texture2D(uTex, gl_FragCoord.xy / uRes).rgb, 1.0); }`;
+uniform vec3 uLit;
+uniform vec3 uAdd;
+void main() { gl_FragColor = vec4(clamp(texture2D(uTex, gl_FragCoord.xy / uRes).rgb * uLit + uAdd, 0.0, 1.0), 1.0); }`;
 
 // ---------------------------------------------------------------------------------------------
 
 const canvas = document.getElementById('glass');
 const root = document.documentElement;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const saving = !!(navigator.connection && navigator.connection.saveData);
 
-let gl, progs, quad;
-let W = 1, H = 1, pd = 1, glassRes = 1, drop = 0;   // page size in CSS px, pixel density, glass detail, quality steps dropped
-let box = [0.5, 0.5, 1, 1], lineScale = 1;          // where the video sits, and how thick 1 tuned pixel is here
-let fbo = {};
-let video, videoTex, videoNew = false, videoReady = false;
-let picTex = null, picSize = [1, 1], picBox = [0.5, 0.5, 1, 1], picNew = false, picCrisp = 0;
-let bgTex = null, bgSize = [1, 1];
-let cracks = [], glassFrames = 99, shown = false;
+let gl, progs = {}, parallel = null, fbo = {};
+let W = 1, H = 1, pd = 1, glassRes = 1, drop = 0;       // page size in CSS px, pixel density, glass detail, quality steps dropped
+let box = [0.5, 0.5, 1, 1], pane = [0.5, 0.5, 1, 1];    // where the 16:9 artwork and the preview pane sit on the page
+let word = [0, 0, 1, 1];                                // the part of the page the word can touch, in CSS px
+let frameTex, frameReady = false, frameNew = false;     // the picture or video frame being shown
+let video = null, videoLive = false;
+let bgTex = null, bgSize = [1, 1], bgReady = false;
+let cracks = [], early = [], glassReady = false, glassFails = false, glassFrames = 99;
+let live = [], runs = [];                               // the squares of the page a crack reaches
 let lamp = [0.2, 0.15], lampGoal = [0.2, 0.15];
-let fresh = { bg: true, txt: true, post: true };
+let fresh = {}, whole = true, shown = false;
 
 // ---- small WebGL helpers ----
-function build(frag) {
-  const part = (type, text) => {
+// The settings are written into the shaders as fixed numbers, so the graphics card only builds what this look uses.
+const num = v => (Math.abs(+v) > 1e-9 ? +v : 0).toFixed(6);
+function bake(frag, fixed) {
+  for (const k in fixed) frag = frag.replace(new RegExp(`uniform (float|vec[234]) ${k};`), (_, t) => `const ${t} ${k} = ${t}(${[].concat(fixed[k]).map(num).join(', ')});`);
+  return frag;
+}
+
+// All shaders start building together in the background, so the first tap never has to wait for one.
+function want(name, frag) {
+  const p = gl.createProgram();
+  const parts = [[gl.VERTEX_SHADER, QUAD_VERT], [gl.FRAGMENT_SHADER, frag]].map(([type, text]) => {
     const s = gl.createShader(type);
     gl.shaderSource(s, text);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
     return s;
-  };
-  const p = gl.createProgram();
-  gl.attachShader(p, part(gl.VERTEX_SHADER, QUAD_VERT));
-  gl.attachShader(p, part(gl.FRAGMENT_SHADER, frag));
+  });
   gl.bindAttribLocation(p, 0, 'aPos');
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
-  const u = {};
-  let unit = 0;
-  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) {
-    const a = gl.getActiveUniform(p, i);
-    u[a.name.replace('[0]', '')] = { at: gl.getUniformLocation(p, a.name), type: a.type, unit: a.type === gl.SAMPLER_2D ? unit++ : -1 };
+  progs[name] = { p, parts, u: null };
+}
+const built = name => !!progs[name].u || !parallel || gl.getProgramParameter(progs[name].p, parallel.COMPLETION_STATUS_KHR);
+
+function use(name) {
+  const q = progs[name];
+  if (q.u) return q;
+  if (!gl.getProgramParameter(q.p, gl.LINK_STATUS) && !gl.isContextLost()) {
+    throw new Error(name + ' shader: ' + q.parts.map(s => gl.getShaderInfoLog(s)).join(' ') + gl.getProgramInfoLog(q.p));
   }
-  return { p, u };
+  q.u = {};
+  for (let i = 0, unit = 0, n = gl.getProgramParameter(q.p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) {
+    const a = gl.getActiveUniform(q.p, i);
+    q.u[a.name.replace('[0]', '')] = { at: gl.getUniformLocation(q.p, a.name), type: a.type, unit: a.type === gl.SAMPLER_2D ? unit++ : -1 };
+  }
+  return q;
 }
 
-function use(name, frag) { return progs[name] || (progs[name] = build(frag)); }
-
-function makeTex(w, h) {
+function makeTex(w, h, filter) {
   const t = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter || gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter || gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   return t;
+}
+function fillTex(tex, source, flip) {
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!flip);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
 }
 
 function layer(name, w, h) {
@@ -768,20 +749,31 @@ function layer(name, w, h) {
   const old = fbo[name];
   if (old && old.w === w && old.h === h) return old;
   if (old) { gl.deleteTexture(old.tex); gl.deleteFramebuffer(old.fb); }
+  gl.activeTexture(gl.TEXTURE0);
   const tex = makeTex(w, h), fb = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  return (fbo[name] = { tex, fb, w, h });
+  fbo[name] = { tex, fb, w, h };
+  wipe(fbo[name], [0, 0, 0, 0]);
+  return fbo[name];
 }
 
-function draw(prog, target, values) {
-  const w = target ? target.w : canvas.width, h = target ? target.h : canvas.height;
+const wide = t => t ? t.w : canvas.width, high = t => t ? t.h : canvas.height;
+function wipe(target, c) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fb : null);
-  gl.viewport(0, 0, w, h);
+  gl.scissor(0, 0, wide(target), high(target));
+  gl.clearColor(c[0], c[1], c[2], c[3]);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+}
+
+// set() gets a shader ready, fill() runs it on one part of the target (CSS px, y down) or on all of it
+let aim = null;
+function set(prog, target, values) {
+  aim = target;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fb : null);
+  gl.viewport(0, 0, wide(target), high(target));
   gl.useProgram(prog.p);
-  values.uRes = [w, h];
+  values.uRes = [wide(target), high(target)];
   for (const k in values) {
     const s = prog.u[k], v = values[k];
     if (!s) continue;
@@ -790,52 +782,85 @@ function draw(prog, target, values) {
       gl.bindTexture(gl.TEXTURE_2D, v.tex || v);
       gl.uniform1i(s.at, s.unit);
     } else if (s.type === gl.FLOAT) gl.uniform1f(s.at, v);
-    else if (s.type === gl.INT) gl.uniform1i(s.at, v);
     else if (s.type === gl.FLOAT_VEC2) gl.uniform2fv(s.at, v);
     else if (s.type === gl.FLOAT_VEC3) gl.uniform3fv(s.at, v);
     else gl.uniform4fv(s.at, v);
   }
+}
+function fill(part) {
+  const tw = wide(aim), th = high(aim);
+  if (part) {
+    const x0 = clamp(Math.floor(part[0] / W * tw), 0, tw), x1 = clamp(Math.ceil(part[2] / W * tw), 0, tw);
+    const y0 = clamp(Math.floor((1 - part[3] / H) * th), 0, th), y1 = clamp(Math.ceil((1 - part[1] / H) * th), 0, th);
+    if (x1 <= x0 || y1 <= y0) return;
+    gl.scissor(x0, y0, x1 - x0, y1 - y0);
+  } else gl.scissor(0, 0, tw, th);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
+function draw(name, target, values, part) { set(use(name), target, values); fill(part); }
 
 // ---- the TouchDesigner-style chain: Transform, Level, Limit, Edge, Emboss, Lens Distort, Displace ----
-function topChain(target, src, disp, c, isText, now) {
-  draw(use('top', TOP_FX_FRAG), target, {
-    uSrc: src, uDisp: disp,
-    uBaseCol: rgb(c.baseColor || '#06060a'),
-    uFlags: [0, on(isText), now, W / H],
-    uKey: [on(isText && c.lumaKeyOn), c.keyThresh || 0.03, c.keySoft || 0.08, idx(EXTEND, c.extend)],
-    uXform: [c.tx, c.ty, c.sx, c.sy],
-    uXform2: [rad(c.rot), c.flipH ? -1 : 1, c.flipV ? -1 : 1, 0],
-    uLvl1: [on(c.lvlOn), c.bright, c.contrast, c.gamma],
-    uLvl2: [c.blackLvl, c.opacity, c.sat, c.invert],
-    uLim1: [on(c.limOn), idx(LIMIT_OP, c.minOp), idx(LIMIT_OP, c.maxOp), on(c.positive)],
-    uLim2: [c.minVal, c.maxVal, idx(QUANT_OP, c.qValOp), c.qValStep],
-    uLim3: [c.qValOff, idx(QUANT_OP, c.qPosOp), c.qPosStep, c.qPosOff],
-    uEdge1: [on(c.edgeOn), idx(CHANNELS, c.edgeSel), c.edgeBlack, c.edgeStr],
-    uEdge2: [c.edgeStep * lineScale, on(c.edgeCombine), idx(COMP_OPS, c.edgeOp), 0],
-    uEdgeCol: rgb(c.edgeCol),
-    uEmb1: [on(c.embOn), idx(CHANNELS, c.embSel), idx(EMBOSS, c.embMeth), c.embMid],
-    uEmb2: [c.embStr, c.embStep * lineScale, rad(c.embDir), 0],
-    uLens1: [on(c.lensOn), c.lensInv ? -1 : 1, c.k1, c.k2],
-    uLens2: [c.k3, c.p1, c.p2, c.focal],
-    uLens3: [c.cx, c.cy, idx(EXTEND, c.lensExt), 0],
-    uDisp1: [on(c.dispOn), c.dispSrc === 'Self' ? 1 : c.dispSrc === 'Noise' ? 2 : 0, idx(DISP_CH, c.hSrc), idx(DISP_CH, c.vSrc)],
-    uDisp2: [c.midX, c.midY, c.wX, c.wY],
-    uDisp3: [c.uvW, c.offX, c.offY, c.offW],
-    uDispExt: idx(EXTEND, c.dispExt),
-  });
+const chainSettings = (c, isText) => ({
+  uBaseCol: rgb(c.baseColor || '#06060a'),
+  uText: on(isText),
+  uKey: [on(isText && c.lumaKeyOn), c.keyThresh || 0.03, c.keySoft || 0.08, idx(EXTEND, c.extend)],
+  uXform: [c.tx, c.ty, c.sx, c.sy],
+  uXform2: [rad(c.rot), c.flipH ? -1 : 1, c.flipV ? -1 : 1, 0],
+  uLvl1: [on(c.lvlOn), c.bright, c.contrast, c.gamma],
+  uLvl2: [c.blackLvl, c.opacity, c.sat, c.invert],
+  uLim1: [on(c.limOn), idx(LIMIT_OP, c.minOp), idx(LIMIT_OP, c.maxOp), on(c.positive)],
+  uLim2: [c.minVal, c.maxVal, idx(QUANT_OP, c.qValOp), c.qValStep],
+  uLim3: [c.qValOff, idx(QUANT_OP, c.qPosOp), c.qPosStep, c.qPosOff],
+  uEdge1: [on(c.edgeOn), idx(CHANNELS, c.edgeSel), c.edgeBlack, c.edgeStr],
+  uEdge2: [c.edgeStep, on(c.edgeCombine), idx(COMP_OPS, c.edgeOp), 0],
+  uEdgeCol: rgb(c.edgeCol),
+  uEmb1: [on(c.embOn), idx(CHANNELS, c.embSel), idx(EMBOSS, c.embMeth), c.embMid],
+  uEmb2: [c.embStr, c.embStep, rad(c.embDir), 0],
+  uLens1: [on(c.lensOn), c.lensInv ? -1 : 1, c.k1, c.k2],
+  uLens2: [c.k3, c.p1, c.p2, c.focal],
+  uLens3: [c.cx, c.cy, idx(EXTEND, c.lensExt), 0],
+  uDisp1: [on(c.dispOn), c.dispSrc === 'Self' ? 1 : c.dispSrc === 'Noise' ? 2 : 0, idx(DISP_CH, c.hSrc), idx(DISP_CH, c.vSrc)],
+  uDisp2: [c.midX, c.midY, c.wX, c.wY],
+  uDisp3: [c.uvW, c.offX, c.offY, c.offW],
+  uDispExt: idx(EXTEND, c.dispExt),
+});
+const compSettings = c => ({
+  uComp1: [idx(COMP_OPS, c.op), on(c.swapOrder), c.mix, idx(EXTEND, c.ovExt)],
+  uOvXform: [c.ovTx, c.ovTy, c.ovSx, c.ovSy], uOvRot: rad(c.ovRot),
+  uMatte1: [on(c.matteOn), on(c.matteSwitch), c.matteSrc === 'BG' ? 1 : c.matteSrc === 'Glass' ? 2 : 0, idx(CHANNELS, c.matteCh)],
+  uMatte2: [on(c.matteInv), c.matteGain, 0, 0],
+});
+
+const postOn = { master: () => P.post.edgeOn || P.post.embOn || P.post.limOn || P.post.lensOn, extra: () => P.post.bloomOn || P.post.asciiOn };
+const usesBg = () => P.bg.opacity > 0 || (P.txt.dispOn && P.txt.dispSrc === 'BG') || (P.comp.matteOn && P.comp.matteSrc === 'BG');
+const bgStill = () => !P.bg.fbOn && !(P.bg.dispOn && P.bg.dispSrc !== 'Self');                // the background only needs making once
+const wordOnly = () => bgStill() && !P.txt.lensOn && !P.txt.dispOn && !P.txt.fbOn && !(P.txt.limOn && P.txt.qPosOp !== 'Off') && !P.comp.matteOn
+  && !P.comp.ovTx && !P.comp.ovTy && !P.comp.ovRot && P.comp.ovSx === 1 && P.comp.ovSy === 1;   // a new frame only changes the letters
+const restless = () => P.txt.fbOn || P.bg.fbOn || P.post.fbOn || (P.txt.dispOn && P.txt.dispSrc === 'Noise') || (P.bg.dispOn && P.bg.dispSrc === 'Noise')
+  || (P.post.asciiOn && P.post.asciiSet === 'Glitch');                                         // looks that move even without a new frame
+
+function buildShaders() {
+  progs = {};
+  want('unpack', UNPACK_FRAG);
+  want('bg', bake(TOP_FX_FRAG, chainSettings(P.bg, false)));
+  want('txt', bake(TOP_FX_FRAG, chainSettings(P.txt, true)));
+  want('combine', bake(COMBINE_FRAG, compSettings(P.comp)));
+  want('show', SHOW_FRAG);
+  if (P.bg.fbOn || P.txt.fbOn || P.post.fbOn) want('feedback', FEEDBACK_FRAG);
+  if (postOn.master()) want('master', bake(TOP_FX_FRAG, chainSettings({ ...P.bg, tx: 0, ty: 0, sx: 1, sy: 1, rot: 0, flipH: false, flipV: false, lvlOn: false, dispOn: false, ...P.post }, false)));
+  if (postOn.extra()) want('post', POST_FX_FRAG);
+  if (P.glass.on) { want('field', FIELD_FRAG); want('light', LIGHT_FRAG); want('glass', GLASS_MAIN_FRAG); }
 }
 
 function feedback(name, cur, c) {
   const a = layer(name + 'A', cur.w, cur.h), b = layer(name + 'B', cur.w, cur.h);
-  draw(use('feedback', FEEDBACK_FRAG), b, {
+  draw('feedback', b, {
     uCur: cur, uPrev: a,
-    uFb1: [fresh[name] ? 0 : c.fbDecay, c.fbTx, c.fbTy, c.fbScale],
+    uFb1: [fresh[name] ? c.fbDecay : 0, c.fbTx, c.fbTy, c.fbScale],
     uFb2: [rad(c.fbRot), idx(COMP_OPS, c.fbOp), 0, 0],
   });
   fbo[name + 'A'] = b; fbo[name + 'B'] = a;
-  fresh[name] = false;
+  fresh[name] = true;
   return b;
 }
 
@@ -863,8 +888,8 @@ const throughCamera = (x, y, z) => {
   return [x * Math.cos(camY) - z * Math.sin(camY), y * Math.cos(camX) + z1 * Math.sin(camX)];
 };
 
-function addCrack(x, y, rnd = Math.random) {
-  const g = P.glass, now = performance.now() / 1000;
+function addCrack(x, y, now, rnd = Math.random) {
+  const g = P.glass;
   const between = (a, b) => a + (b - a) * rnd();
   const alive = cracks.filter(c => c.fadeStart === null);
   if (alive.length >= g.maxCracks) alive[0].fadeStart = now;
@@ -905,8 +930,8 @@ function addCrack(x, y, rnd = Math.random) {
   glassFrames = 0;
 }
 
-const rayData = new Float32Array(MAX_RAYS * 4), seedData = new Float32Array(MAX_SEEDS * 4);
-
+// moves every crack on in time and lists its lines and shards (unit: the page's shorter side)
+let rays = [], seeds = [];
 function growCracks(now) {
   const g = P.glass;
   for (const c of cracks) {
@@ -920,26 +945,55 @@ function growCracks(now) {
   cracks = cracks.filter(c => c.life > 0);
   if (cracks.length !== before) glassFrames = 0;
 
-  let rays = 0, seeds = 0;
+  rays = []; seeds = [];
   for (const c of cracks) {
     for (const r of c.rays) {
-      if (rays >= MAX_RAYS) break;
       const dx = Math.cos(r.a), dy = Math.sin(r.a), f = Math.min(r.ahead, c.front), b = Math.min(r.behind, c.front);
-      rayData.set([c.x - dx * b, c.y - dy * b, c.x + dx * f, c.y + dy * f], rays++ * 4);
+      rays.push([c.x - dx * b, c.y - dy * b, c.x + dx * f, c.y + dy * f]);
     }
     for (const s of c.seeds) {
-      if (seeds >= MAX_SEEDS) break;
       if (s.whole) {
-        if (!cracks.some(o => o !== c && Math.hypot(s.x - o.x, s.y - o.y) < o.front * 0.95)) seedData.set([s.x, s.y, 0, 1], seeds++ * 4);
+        if (!cracks.some(o => o !== c && Math.hypot(s.x - o.x, s.y - o.y) < o.front * 0.95)) seeds.push([s.x, s.y, 0, 1]);
         continue;
       }
       if (s.born === null && Math.hypot(s.x - c.x, s.y - c.y) <= c.front) s.born = now;
       const snap = s.born === null ? 0 : clamp((now - s.born) / 0.12, 0, 1);
       if (s.born !== null && snap < 1) glassFrames = 0;
-      seedData.set([s.x, s.y, snap * c.life, 1], seeds++ * 4);
+      seeds.push([s.x, s.y, snap * c.life, 1]);
     }
   }
-  return [rays, seeds];
+}
+
+// Only the parts of the page a crack can reach are drawn. The page is split into squares, and each square
+// gets just the few shards and lines that can touch it. The picture is exactly the same, with far less work.
+const CELL = 1 / 12;
+function findSquares() {
+  const m = Math.min(W, H), cols = Math.ceil(W / m / CELL - 1e-6), rows = Math.ceil(H / m / CELL - 1e-6), span = CELL * Math.SQRT2;
+  live = []; runs = [];
+  if (!seeds.some(s => s[2] > 0)) return;
+  for (let j = 0; j < rows; j++) {
+    let run = null;
+    for (let i = 0; i < cols; i++) {
+      const cx = (i + 0.5) * CELL, cy = (j + 0.5) * CELL;
+      let d1 = 1e9, d2 = 1e9, cut = 1e9;
+      const far = seeds.map(s => { const d = Math.hypot(s[0] - cx, s[1] - cy); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; return d; });
+      for (let k = 0; k < seeds.length; k++) if (seeds[k][2] > 0 && far[k] < cut) cut = far[k];
+      if (cut > d1 + span) { run = null; continue; }                          // every pixel here belongs to whole glass
+      const near = (list, dist, limit, max) => list.map((v, k) => [dist[k], v]).filter(e => e[0] <= limit).sort((a, b) => a[0] - b[0]).slice(0, max).map(e => e[1]);
+      const away = rays.map(r => {
+        const ax = r[2] - r[0], ay = r[3] - r[1], l = ax * ax + ay * ay;
+        if (l <= 0) return 1e9;
+        const t = clamp(((cx - r[0]) * ax + (cy - r[1]) * ay) / l, 0, 1);
+        return Math.hypot(cx - r[0] - ax * t, cy - r[1] - ay * t);
+      });
+      live.push({
+        part: [i * CELL * m, j * CELL * m, (i + 1) * CELL * m, (j + 1) * CELL * m],
+        seeds: near(seeds, far, d2 + span, MAX_SEEDS).flat(), rays: near(rays, away, Math.min(...away) + span, MAX_RAYS).flat(),
+      });
+      if (run) run[2] = (i + 1) * CELL * m;
+      else runs.push(run = [i * CELL * m, j * CELL * m, (i + 1) * CELL * m, (j + 1) * CELL * m]);
+    }
+  }
 }
 
 // ---- layout ----
@@ -952,103 +1006,126 @@ function layout() {
   const cw = Math.floor(W * pd), ch = Math.floor(H * pd);
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
 
-  const vw = (video && video.videoWidth) || 1920, vh = (video && video.videoHeight) || 1080;
   const zoom = 1 + (PAGE.phoneZoom - 1) * clamp((1.1 - W / H) / 0.35, 0, 1);
-  const fit = Math.min(W / vw, H / vh) * zoom;
-  box = [0.5, 0.5 + PAGE.lift, vw * fit / W, vh * fit / H];
-  lineScale = vw * fit * pd / REF.w;
-  const [l, t, r, bt] = PICTURE;
-  picBox = [box[0] + ((l + r) / 2 - 0.5) * box[2], box[1] - ((t + bt) / 2 - 0.5) * box[3], (r - l) * box[2], (bt - t) * box[3]];
-  picCrisp = clamp((picBox[2] * canvas.width / picSize[0] - 1) / 0.6, 0, 1);   // 0 at real size or smaller, 1 when enlarged
-  picNew = true;
+  const aw = Math.min(W, H * 16 / 9) * zoom, ah = aw * 9 / 16;
+  box = [0.5, 0.5 + PAGE.lift, aw / W, ah / H];
+  pane = [box[0], box[1], box[2], aw * PANE.h / PANE.w / H];
   root.style.setProperty('--zoom', zoom.toFixed(3));
-  fresh = { bg: true, txt: true, post: true };
-  glassFrames = Math.min(glassFrames, cracks.length ? 0 : 99);
-  videoNew = true;
+
+  // the area the word covers after Transform, plus a little for the edge lines
+  const c = P.txt, map = tilePlace(), asp = PANE.w / PANE.h, a = rad(c.rot), x = [], y = [];
+  for (const [u, v] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+    const px = (map[0] + u * map[2] - 0.5) * Math.max(0.01, Math.abs(c.sx)) * (c.flipH ? -1 : 1) * asp, py = (map[1] + v * map[3] - 0.5) * Math.max(0.01, Math.abs(c.sy)) * (c.flipV ? -1 : 1);
+    x.push((pane[0] + ((px * Math.cos(a) + py * Math.sin(a)) / asp + c.tx) * pane[2]) * W);
+    y.push((1 - pane[1] - (py * Math.cos(a) - px * Math.sin(a) + c.ty) * pane[3]) * H);
+  }
+  const extra = (Math.max(c.edgeOn ? c.edgeStep : 0, c.embOn ? c.embStep : 0) + 2) * Math.max(1, aw / (PANE.w * PANE.density)) + 2;
+  word = [Math.min(...x) - extra, Math.min(...y) - extra, Math.max(...x) + extra, Math.max(...y) + extra];
+
+  fresh = {}; whole = true; frameNew = frameReady;
+  if (cracks.length) glassFrames = 0;
+  measure(true);
+}
+// where the stored word sits in the preview pane: middle x, middle y (up), width, height
+function tilePlace() {
+  const [l, t, r, b] = TILE.at, tall = 9 / 16 * PANE.w / PANE.h;
+  return [(l + r) / 2, 0.5 + (0.5 - (t + b) / 2) * tall, r - l, (b - t) * tall];
 }
 
 // ---- one frame ----
-const needsBg = () => P.bg.opacity > 0 || (P.txt.dispOn && P.txt.dispSrc === 'BG') || (P.comp.matteOn && P.comp.matteSrc === 'BG');
-const alwaysMoving = () => videoReady && (P.txt.fbOn || P.bg.fbOn || P.post.fbOn ||
-  (P.txt.dispOn && P.txt.dispSrc === 'Noise') || (P.bg.dispOn && P.bg.dispSrc === 'Noise') || (P.post.asciiOn && P.post.asciiSet === 'Glitch'));
+function paintPage(now) {                  // everything under the glass, kept in the "page" layer
+  const cw = canvas.width, ch = canvas.height, part = whole || !wordOnly() ? null : word;
+  const place = { uPane: pane, uPx: [1 / (PANE.w * PANE.density), 1 / (PANE.h * PANE.density)], uAspect: PANE.w / PANE.h, uTime: now };
+  const tile = layer('tile', TILE.w, TILE.h), bgOut = layer('bgOut', cw, ch), txtOut = layer('txtOut', cw, ch), page = layer('page', cw, ch);
+  if (frameNew || whole) draw('unpack', tile, { uTex: frameTex, uRim: TILE.rim });
 
-// the page under the glass, made from the saved picture
-function picturePage(to) {
-  draw(use('picture', PICTURE_FRAG), to, { uTex: picTex, uTexSize: picSize, uBox: picBox, uCrisp: picCrisp });
-}
-
-// the page under the glass, made live from the video through the whole chain
-function videoPage(to, field, now) {
-  const cw = canvas.width, ch = canvas.height;
-  const src = layer('src', cw, ch);
-  draw(use('place', PLACE_FRAG), src, { uTex: videoTex, uBox: box, uFill: [0, 0, 0] });
-
-  const bgSrc = layer('bgSrc', bgTex ? cw : 2, bgTex ? ch : 2), bgOut = layer('bgOut', cw, ch), txtOut = layer('txtOut', cw, ch);
-  const cover = Math.max(W / bgSize[0], H / bgSize[1]);
-  draw(use('place', PLACE_FRAG), bgSrc, { uTex: bgTex || videoTex, uBox: bgTex ? [0.5, 0.5, bgSize[0] * cover / W, bgSize[1] * cover / H] : [9, 9, 1, 1], uFill: rgb(P.bg.baseColor) });
-  topChain(bgOut, bgSrc, txtOut, P.bg, false, now);
-  const bg = P.bg.fbOn ? feedback('bg', bgOut, P.bg) : bgOut;
-  topChain(txtOut, src, bg, P.txt, true, now);
-  const txt = P.txt.fbOn ? feedback('txt', txtOut, P.txt) : txtOut;
-
-  draw(use('combine', COMBINE_FRAG), to, {
-    uBg: bg, uTxt: txt, uField: field,
-    uComp1: [idx(COMP_OPS, P.comp.op), on(P.comp.swapOrder), P.comp.mix, idx(EXTEND, P.comp.ovExt)],
-    uOvXform: [P.comp.ovTx, P.comp.ovTy, P.comp.ovSx, P.comp.ovSy], uOvRot: rad(P.comp.ovRot),
-    uMatte1: [on(P.comp.matteOn), on(P.comp.matteSwitch), P.comp.matteSrc === 'BG' ? 1 : P.comp.matteSrc === 'Glass' ? 2 : 0, idx(CHANNELS, P.comp.matteCh)],
-    uMatte2: [on(P.comp.matteInv), P.comp.matteGain, 0, 0],
-  });
-}
-
-function render(now, pageChanged = true) {
-  const cw = canvas.width, ch = canvas.height, unit = Math.min(W, H) / 1000, fine = Math.min(W, H) >= 600;
-  const g = P.glass, post = videoReady ? P.post : {};
-
-  // glass: the crack field, then the lamp's light through it
-  const glassOn = g.on && (cracks.length > 0 || glassFrames < 20);
-  let field = layer('fieldA', W * glassRes, H * glassRes);
-  const light = layer('light', W * glassRes / 2, H * glassRes / 2);
-  if (glassOn) {
-    const count = growCracks(now);
-    if (glassFrames < 20) {
-      const spare = layer('fieldB', field.w, field.h);
-      draw(use('field', FIELD_FRAG), spare, { uPrev: field, uRays: rayData, uSeeds: seedData, uCount: count, uSlope: [g.slopeStrength, g.zeroPoint, g.feedback] });
-      fbo.fieldA = spare; fbo.fieldB = field; field = spare;
-      draw(use('light', LIGHT_FRAG), light, {
-        uField: field, uEdgeStep: [unit / W, unit / H], uWaves: fine ? 7 : 5,
-        uBend: [g.lightBend * unit * light.w / W, g.lightRainbow, g.crackShadow],
-      });
-      glassFrames++;
-    }
+  if (whole || !bgStill()) {
+    const k = Math.max(PANE.w / bgSize[0], PANE.h / bgSize[1]);
+    draw('bg', bgOut, { ...place, uSrc: bgTex, uDisp: txtOut, uMap: [0.5, 0.5, bgSize[0] * k / PANE.w, bgSize[1] * k / PANE.h] });
   }
+  const bg = P.bg.fbOn ? feedback('bg', bgOut, P.bg) : bgOut;
+  draw('txt', txtOut, { ...place, uSrc: tile, uDisp: bg, uMap: tilePlace() }, part);
+  const txt = P.txt.fbOn ? feedback('txt', txtOut, P.txt) : txtOut;
+  draw('combine', page, { uBg: bg, uTxt: txt, uField: fbo.field || bg, uPane: pane }, part);
+  whole = false;
+}
 
-  const bloomOrAscii = post.bloomOn || post.asciiOn;
-  const master = post.edgeOn || post.embOn || post.limOn || post.lensOn;
-  const paint = to => videoReady ? videoPage(to, field, now) : picturePage(to);
-  if (!glassOn && !post.fbOn && !master && !bloomOrAscii) { paint(null); return; }
+const FLAT = 142 / 255;                    // brightness of the lamp's light behind whole glass, as in the sketch
+function makeGlass() {                     // the crack field, then the lamp's light through it
+  const g = P.glass, unit = Math.min(W, H) / 1000;
+  const field = layer('spare', W * glassRes, H * glassRes), before = layer('field', W * glassRes, H * glassRes);
+  const light = layer('light', W * glassRes / 2, H * glassRes / 2);
+  findSquares();
+  wipe(field, [g.zeroPoint, 0.5, 0, 1]);
+  wipe(light, [FLAT, FLAT, FLAT, 1]);
+  fbo.field = field; fbo.spare = before;
+  if (!live.length) return;
+  const f = use('field');
+  set(f, field, { uPrev: before, uSlope: [g.slopeStrength, g.zeroPoint, g.feedback] });
+  for (const s of live) {
+    gl.uniform4fv(f.u.uSeeds.at, s.seeds);
+    if (s.rays.length) gl.uniform4fv(f.u.uRays.at, s.rays);
+    gl.uniform2f(f.u.uCount.at, s.rays.length / 4, s.seeds.length / 4);
+    fill(s.part);
+  }
+  const bend = g.lightBend * unit * light.w / W, side = Math.max(0.75 * 32, bend * (1 + g.lightRainbow) * 1.15) * W / light.w + 2 * unit;
+  set(use('light'), light, { uField: field, uEdgeStep: [unit / W, unit / H], uBend: [bend, g.lightRainbow, g.crackShadow] });
+  for (const r of joined(runs.map(r => [r[0] - side, r[1] - 2 * unit, r[2] + side, r[3] + 2 * unit]))) fill(r);
+}
+// strips in the same row that overlap become one
+function joined(list) {
+  const out = [];
+  for (const r of list) { const p = out[out.length - 1]; if (p && p[1] === r[1] && r[0] <= p[2]) p[2] = Math.max(p[2], r[2]); else out.push(r.slice()); }
+  return out;
+}
 
-  const page = layer('page', cw, ch);
-  if (pageChanged || page.made !== pageMade) { paint(page); page.made = pageMade; }
+// the finished page seen through the glass: plain where it is whole, bent and lit where it is cracked
+function throughGlass(to, page) {
+  const g = P.glass, ls = g.on ? Math.min(g.lampStrength, 0.85) : 0, tint = [1.1, 1, 0.8], more = 2 * FLAT - 1;
+  draw('show', to, { uTex: page, uLit: tint.map(c => 1 + ls * c * more), uAdd: tint.map(c => g.on ? more * c * g.causticAdd : 0) });
+  if (!live.length || !cracks.length) return;
 
+  const unit = Math.min(W, H) / 1000, k = g.lightBend * unit / H / Math.max(0.08, g.lampHeight), soft = g.softShadows * unit + 3 / glassRes;
+  const side = g.lightBend * unit * (1 + g.lightRainbow) * 1.2 + 24 / glassRes, lx = lamp[0] * W, ly = lamp[1] * H;
+  set(use('glass'), to, {
+    uField: fbo.field, uLight: fbo.light, uPage: page,
+    uLook: [g.displaceWeight * PANE.w / PANE.h * Math.min(W, H) / W, g.zeroPoint, g.uvWeight, g.rainbow],
+    uLamp: [lamp[0], lamp[1], k, ls], uSoft: g.softShadows * unit * wide(to) / W, uCausticAdd: g.causticAdd,
+  });
+  // the cracked squares themselves, and the places the lamp throws their light to
+  const step = CELL * Math.min(W, H), far = v => v / (1 - Math.min(k, 0.9)), rows = {};
+  const mark = (x0, x1, y0, y1) => { for (let j = Math.max(0, Math.floor(y0 / step)); j * step < Math.min(H, y1); j++) (rows[j] = rows[j] || []).push([x0, x1]); };
+  for (const r of runs) {
+    mark(r[0], r[2], r[1] + 0.01, r[3] - 0.01);
+    mark(lx + far(r[0] - side - lx) - soft, lx + far(r[2] + side - lx) + soft, ly + far(r[1] - ly) - soft, ly + far(r[3] - ly) + soft);
+  }
+  for (const j in rows) {
+    const list = rows[j].sort((a, b) => a[0] - b[0]).map(r => [r[0], j * step, r[1], (+j + 1) * step]);
+    for (const r of joined(list)) fill(r);
+  }
+}
+
+function render(now, pageChanged) {
+  const cw = canvas.width, ch = canvas.height, post = P.post;
+  if (pageChanged) paintPage(now);
+  const page = fbo.page;
+  const chain = [to => throughGlass(to, page)];
   let stage = page;
-  const chain = [];
-  if (glassOn) chain.push(to => draw(use('glass', GLASS_MAIN_FRAG), to, {
-    uField: field, uLight: light, uPage: stage,
-    uLook: [g.displaceWeight * REF.aspect * Math.min(W, H) / W, g.zeroPoint, g.uvWeight, g.rainbow],
-    uLamp: [lamp[0], lamp[1], g.lightBend * unit / H / Math.max(0.08, g.lampHeight), Math.min(g.lampStrength, 0.85)],
-    uSoft: g.softShadows * unit * pd, uCausticAdd: g.causticAdd, uTaps: fine ? 9 : 7,
-  }));
   if (post.fbOn) chain.push(null);
-  if (master) chain.push(to => topChain(to, stage, stage, { ...P.bg, tx: 0, ty: 0, sx: 1, sy: 1, rot: 0, flipH: false, flipV: false, lvlOn: false, dispOn: false, ...post }, false, now));
-  if (bloomOrAscii) chain.push(to => draw(use('post', POST_FX_FRAG), to, {
+  if (postOn.master()) chain.push(to => draw('master', to, {
+    uSrc: stage, uDisp: stage, uPane: [0.5, 0.5, 1, 1], uMap: [0.5, 0.5, 1, 1], uAspect: W / H, uTime: now,
+    uPx: [box[2] / (PANE.w * PANE.density), box[2] * W / H / (PANE.w * PANE.density)],
+  }));
+  const size = box[2] * cw / PANE.w;                                   // how big one tuned pixel is here
+  if (postOn.extra()) chain.push(to => draw('post', to, {
     uTex: stage,
-    uBloom: [on(post.bloomOn), post.bloomThresh, post.bloomInt, post.bloomRad * REF.density * lineScale],
-    uAscii1: [on(post.asciiOn), Math.max(4, post.asciiCell * REF.density * lineScale), idx(ASCII_SETS, post.asciiSet), idx(ASCII_COLOR, post.asciiColor)],
+    uBloom: [on(post.bloomOn), post.bloomThresh, post.bloomInt, post.bloomRad * size],
+    uAscii1: [on(post.asciiOn), Math.max(4, post.asciiCell * size), idx(ASCII_SETS, post.asciiSet), idx(ASCII_COLOR, post.asciiColor)],
     uAscii2: [post.asciiContrast, post.asciiMix, now, 0], uAsciiTint: rgb(post.asciiTint),
   }));
   chain.forEach((step, i) => {
     const end = i === chain.length - 1;
-    if (!step) { stage = feedback('post', stage, post); if (end) draw(use('copy', COPY_FRAG), null, { uTex: stage }); return; }
+    if (!step) { stage = feedback('post', stage, post); if (end) draw('show', null, { uTex: stage, uLit: [1, 1, 1], uAdd: [0, 0, 0] }); return; }
     const to = end ? null : layer('stage' + i, cw, ch);
     step(to);
     if (to) stage = to;
@@ -1056,40 +1133,81 @@ function render(now, pageChanged = true) {
 }
 
 // ---- the loop: only draws when something changed ----
-let lastTime = 0, slow = 0, counted = 0, pageMade = 0;
+let lastTime = 0, lastDraw = 0, hadCracks = false, gaps = [], skip = 0, lastGap = 0;
+const pageShaders = () => ['unpack', 'bg', 'txt', 'combine', 'show', 'feedback', 'master', 'post'].every(n => !progs[n] || built(n));
+
 function tick(ms) {
   requestAnimationFrame(tick);
-  if (!gl || gl.isContextLost() || !(videoReady || picTex)) return;
+  if (!gl || gl.isContextLost() || !frameReady || !bgReady) return;
+  if (!shown && !pageShaders()) return;
+  if (ms - lastDraw < 10) return;                     // 100 pictures a second is plenty, even on a 240 Hz screen
   const now = ms / 1000, dt = Math.min(0.1, now - lastTime);
-  lastTime = now;
+  lastTime = now; lastDraw = ms;
 
-  const pull = 1 - Math.pow(0.75, dt * 60), dx = lampGoal[0] - lamp[0], dy = lampGoal[1] - lamp[1];
+  const pull = 1 - Math.pow(0.75, dt * 60), dx = lampGoal[0] - lamp[0], dy = lampGoal[1] - lamp[1], lampMoves = Math.abs(dx) + Math.abs(dy) > 0.0005;
   lamp[0] += dx * pull; lamp[1] += dy * pull;
-  const glassBusy = P.glass.on && (cracks.length > 0 || glassFrames < 20);
 
-  const changed = videoReady ? videoNew : picNew;
-  if (videoReady && videoNew) {
-    gl.bindTexture(gl.TEXTURE_2D, videoTex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-  } else if (!changed && !glassBusy && !alwaysMoving()) return;
-  videoNew = picNew = false;
-  if (changed) pageMade++;
-  render(now, changed);
+  if (glassReady && early.length) { for (const [x, y, rnd] of early) addCrack(x, y, now, rnd); early = []; }
+  if (cracks.length) growCracks(now);
+  const glassMoves = cracks.length > 0 && glassFrames < 12, ended = hadCracks && !cracks.length;
+  if (video && videoLive && frameNew && video.readyState >= 2) fillTex(frameTex, video);
+  const pageChanged = whole || frameNew || restless() || (P.comp.matteOn && P.comp.matteSrc === 'Glass' && (glassMoves || ended));
 
-  if (!shown) { shown = true; root.classList.add('art-ready'); if (PAGE.openingCrack && !calm) setTimeout(openingCrack, PAGE.openingDelay * 1000); }
-
-  // slow computer? lower the detail a step instead of stuttering
-  if (glassBusy && document.visibilityState === 'visible') {
-    counted++; if (dt > 0.03) slow++;
-    if (counted >= 40) { if (slow > 24 && drop < 3) { drop++; layout(); } counted = slow = 0; }
+  if (pageChanged || glassMoves || ended || (cracks.length && lampMoves)) {
+    if (glassMoves) { makeGlass(); glassFrames++; }
+    if (ended) live = runs = [];
+    render(now, pageChanged);
   }
+  frameNew = false;
+  hadCracks = cracks.length > 0;
+
+  if (!shown) {
+    shown = true;
+    root.classList.add('art-ready');
+  } else if (!glassReady && P.glass.on && !glassFails) warmUp();
+  measure(false, ms);
 }
 
-function pointOnHello(dx, dy) {            // 0,0 = middle of "hello"; 1 = video width / height; y up
+// Runs each glass shader once on a single pixel, one per frame, so nothing is left to prepare at the first tap.
+let warm = 0, openAt = 0;
+function warmUp() {
+  const name = ['field', 'light', 'glass'][warm];
+  if (!built(name)) return;
+  try {
+    const t = layer('warm', 2, 2), p = use(name);
+    set(p, t, { uPrev: fbo.page, uField: fbo.page, uLight: fbo.page, uPage: fbo.page, uSlope: [1, 0, 0], uBend: [1, 0, 0], uLook: [0, 0, 1, 0], uLamp: [0, 0, 0, 0] });
+    if (name === 'field') { gl.uniform4fv(p.u.uSeeds.at, [0, 0, 1, 1, 1, 1, 0, 1]); gl.uniform4fv(p.u.uRays.at, [0, 0, 1, 1]); gl.uniform2f(p.u.uCount.at, 1, 2); }
+    fill();
+  } catch (err) { glassFails = true; console.warn('Glass is off:', err.message); return; }
+  if (++warm < 3) return;
+  layer('spare', W * glassRes, H * glassRes); layer('field', W * glassRes, H * glassRes); layer('light', W * glassRes / 2, H * glassRes / 2);
+  glassReady = true;
+  if (PAGE.openingCrack && !calm && !openAt) { openAt = 1; setTimeout(openingCrack, PAGE.openingDelay * 1000); }
+}
+
+// Slow computer? Lower the detail a step instead of stuttering. Looks at the usual time between pictures while the
+// glass moves; the first moments after a tap or a resize do not count.
+function measure(restart, ms) {
+  if (restart) { gaps = []; skip = 12; lastGap = 0; return; }
+  const gap = ms - lastGap;
+  lastGap = ms;
+  if (!cracks.length || document.visibilityState !== 'visible' || gap > 250) return;
+  if (skip > 0) { skip--; return; }
+  gaps.push(gap);
+  if (gaps.length < 45) return;
+  const usual = gaps.sort((a, b) => a - b)[22];
+  gaps = [];
+  if (usual > 26 && drop < 3) { drop++; layout(); }
+}
+
+function pointOnHello(dx, dy) {            // 0,0 = middle of "hello"; 1 = artwork width / height; y up
   return [(box[0] + dx * box[2]) * W, (1 - box[1] - dy * box[3]) * H];
 }
-function crackAt(px, py, rnd) { const m = Math.min(W, H); addCrack(px / m, py / m, rnd); }
+function crackAt(px, py, rnd) {
+  if (!P.glass.on || glassFails) return;
+  const m = Math.min(W, H);
+  if (early.length < 3) early.push([px / m, py / m, rnd]);      // picked up by the very next frame
+}
 function openingCrack() {
   if (root.classList.contains('touched')) return;
   const [x, y] = pointOnHello(...PAGE.openingAt);
@@ -1105,89 +1223,86 @@ window.addEventListener('pointermove', follow, { passive: true });
 canvas.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
   root.classList.add('touched');
-  if (video && video.paused && !calm) video.play().catch(() => {});
+  play();
   follow(e);
   crackAt(e.clientX, e.clientY);
 });
+
+window.addEventListener('pointerup', play, { passive: true });      // phones only count a finished tap as permission to play
 
 // ---- start ----
 function startGL() {
   const opts = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' };
   gl = canvas.getContext('webgl2', opts) || canvas.getContext('webgl', opts);
   if (!gl) return false;
-  progs = {}; fbo = {}; bgTex = picTex = null;
-  quad = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  parallel = gl.getExtension('KHR_parallel_shader_compile');
+  fbo = {}; live = []; runs = []; glassReady = false; warm = 0; shown = false; whole = true;
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.disable(gl.BLEND);
-  videoTex = makeTex(1, 1);
+  gl.enable(gl.SCISSOR_TEST);
+  frameTex = makeTex(1, 1, gl.NEAREST);
+  bgTex = makeTex(1, 1);
+  buildShaders();
   return true;
 }
 
-function loadBackground() {
-  if (!needsBg() || !canvas.dataset.texture) return;
+// the first frame comes as a small picture, so hello is there at once and stays there if the video cannot play
+function loadFirst() {
   const img = new Image();
-  img.onload = () => {
-    bgTex = makeTex(1, 1);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    bgSize = [img.naturalWidth, img.naturalHeight];
-    videoNew = videoReady;
+  img.onload = () => { if (!videoLive) { fillTex(frameTex, img); frameReady = frameNew = true; } };
+  img.src = canvas.dataset.first;
+}
+
+// the texture behind the letters
+function loadTexture() {
+  const plain = () => {
+    gl.bindTexture(gl.TEXTURE_2D, bgTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([...rgb(P.bg.baseColor).map(v => Math.round(v * 255)), 255]));
+    bgSize = [1, 1]; bgReady = whole = true;
   };
+  if (!usesBg() || !canvas.dataset.texture) { plain(); return; }
+  const img = new Image();
+  img.onload = () => { fillTex(bgTex, img, true); bgSize = [img.naturalWidth, img.naturalHeight]; bgReady = whole = true; };
+  img.onerror = plain;
   img.src = canvas.dataset.texture;
 }
 
-function loadPicture() {
-  const img = document.getElementById('hello-still');
-  const ready = () => {
-    if (!img.naturalWidth) return;
-    const t = makeTex(1, 1);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    picTex = t; picSize = [img.naturalWidth, img.naturalHeight];
-    layout();
-  };
-  if (img.complete) ready(); else img.addEventListener('load', ready, { once: true });
+function play() {
+  if (!video || calm || saving || !video.paused) return;
+  video.preload = 'auto';
+  video.muted = true;
+  video.defaultPlaybackRate = video.playbackRate = P.txt.vidSpeed || 1;
+  const p = video.play();
+  if (p) p.catch(() => {});                // not allowed yet (battery saver): hello stands still until the first tap
 }
-
 function startVideo() {
   video = document.getElementById('hello-video');
-  if (!video) return;                      // no video on the page: hello stays a still picture
-  const firstFrame = () => {
-    if (videoReady || video.readyState < 2) return;
-    videoReady = true;
-    layout();
-  };
-  ['loadeddata', 'canplay', 'playing', 'seeked'].forEach(ev => video.addEventListener(ev, () => { firstFrame(); videoNew = videoReady; }));
+  if (!video) return;
+  const seen = () => { if (video.readyState >= 2 && !video.paused) { videoLive = true; frameReady = frameNew = true; } };
   if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
-    const next = () => { videoNew = videoReady; video.requestVideoFrameCallback(next); };
+    const next = () => { seen(); video.requestVideoFrameCallback(next); };
     video.requestVideoFrameCallback(next);
   } else {
     let t = -1;
-    setInterval(() => { if (video.currentTime !== t) { t = video.currentTime; videoNew = videoReady; } }, 16);
+    setInterval(() => { if (video.currentTime !== t) { t = video.currentTime; seen(); } }, 16);
   }
-  video.muted = true;
-  video.playbackRate = video.defaultPlaybackRate = P.txt.vidSpeed || 1;
-  if (calm) video.pause(); else video.play().catch(() => {});
-  firstFrame();
+  play();
 }
 
 try {
   if (typeof P === 'undefined') throw new Error('hello-look.js did not load');
   if (!startGL()) throw new Error('WebGL is not available');
   layout();
-  loadPicture();
+  loadFirst();
+  loadTexture();
   startVideo();
-  if (video) loadBackground();
   new ResizeObserver(layout).observe(canvas);
-  document.addEventListener('visibilitychange', () => {
-    if (calm || !video) return;
-    if (document.hidden) video.pause(); else video.play().catch(() => {});
-  });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); root.classList.remove('art-ready'); shown = false; });
-  canvas.addEventListener('webglcontextrestored', () => { startGL(); layout(); loadPicture(); if (video) loadBackground(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (video) video.pause(); } else play(); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); root.classList.remove('art-ready'); cracks = []; frameReady = bgReady = false; });
+  canvas.addEventListener('webglcontextrestored', () => { startGL(); layout(); loadFirst(); loadTexture(); });
   requestAnimationFrame(tick);
 } catch (err) {
   console.warn('Showing the plain picture of hello instead:', err.message);   // the <img> underneath stays visible
