@@ -1,12 +1,13 @@
 /* The look of "hello" on the cover. These are the settings of the p5 sketch, in the same order as its "Copy P" button.
    To change the look: tune it in the sketch, press "Copy P", and paste over everything from "const P" to the end.
 
-   What makes this look:
-     text   Transform  Scale X 1.68, Scale Y 1.66
-            Level      Saturation 2.5, Black Level 0.1, Contrast 2.42, Brightness 2.28, Gamma 0.28, Invert 1
-            Edge       Luminance, Black Level 0, Strength 0.7, Step 1, colour #0e4be6, Comp with Input on, Chroma Difference
-     comp   Dodge, Mix 1   (Dodge is what turns the dark page white)
-     bg     Lens Distort K1 -1.36, Invert 0.97, Opacity 0.15   (the small colour glints inside the letters) */
+   What makes this look (everything else is the sketch's own starting value):
+     TEXT   Transform      Scale X 1.68, Scale Y 1.66
+            Level          Brightness 1.74, Contrast 3, Gamma 0.20, Saturation 2.5, Invert 1
+            Edge           on, Strength 0.7, Black Level 0, colour #0040ff, operation Chroma Difference
+     COMP   operation      Dodge        (this is what turns the dark page white)
+     BG     Level          Brightness 2.5, Opacity 0.22, Invert 0.90
+            Lens Distort   on, K1 -1.06 (the small teal glints inside the letters) */
 const P = {
   "bg": {
     "tx": 0,
@@ -18,13 +19,13 @@ const P = {
     "flipV": false,
     "extend": "Mirror",
     "lvlOn": true,
-    "bright": 1.6,
-    "contrast": 1.67,
-    "gamma": 2.38,
-    "blackLvl": -0.35,
-    "opacity": 0.15,
-    "sat": 1.23,
-    "invert": 0.97,
+    "bright": 2.5,
+    "contrast": 1.1,
+    "gamma": 0.95,
+    "blackLvl": 0,
+    "opacity": 0.22,
+    "sat": 0.8,
+    "invert": 0.9,
     "limOn": false,
     "minOp": "Off",
     "maxOp": "Off",
@@ -54,7 +55,7 @@ const P = {
     "embDir": 45,
     "lensOn": true,
     "lensInv": false,
-    "k1": -1.36,
+    "k1": -1.06,
     "k2": 0,
     "k3": 0,
     "p1": 0,
@@ -95,10 +96,10 @@ const P = {
     "flipV": false,
     "extend": "Mirror",
     "lvlOn": true,
-    "bright": 2.28,
-    "contrast": 2.42,
-    "gamma": 0.28,
-    "blackLvl": 0.1,
+    "bright": 1.74,
+    "contrast": 3,
+    "gamma": 0.2,
+    "blackLvl": 0,
     "opacity": 1,
     "sat": 2.5,
     "invert": 1,
@@ -119,7 +120,7 @@ const P = {
     "edgeBlack": 0,
     "edgeStr": 0.7,
     "edgeStep": 1,
-    "edgeCol": "#0e4be6",
+    "edgeCol": "#0040ff",
     "edgeCombine": true,
     "edgeOp": "Chroma Difference",
     "embOn": false,

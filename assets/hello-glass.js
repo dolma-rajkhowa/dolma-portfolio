@@ -1024,7 +1024,7 @@ function layout() {
 
   fresh = {}; whole = true; frameNew = frameReady;
   if (cracks.length) glassFrames = 0;
-  measure(true);
+  costs = []; skip = 10;
 }
 // where the stored word sits in the preview pane: middle x, middle y (up), width, height
 function tilePlace() {
@@ -1133,7 +1133,7 @@ function render(now, pageChanged) {
 }
 
 // ---- the loop: only draws when something changed ----
-let lastTime = 0, lastDraw = 0, hadCracks = false, gaps = [], skip = 0, lastGap = 0;
+let lastTime = 0, lastDraw = 0, hadCracks = false;
 const pageShaders = () => ['unpack', 'bg', 'txt', 'combine', 'show', 'feedback', 'master', 'post'].every(n => !progs[n] || built(n));
 
 function tick(ms) {
@@ -1157,6 +1157,7 @@ function tick(ms) {
     if (glassMoves) { makeGlass(); glassFrames++; }
     if (ended) live = runs = [];
     render(now, pageChanged);
+    if (cracks.length) watchSpeed(ms);
   }
   frameNew = false;
   hadCracks = cracks.length > 0;
@@ -1165,7 +1166,6 @@ function tick(ms) {
     shown = true;
     root.classList.add('art-ready');
   } else if (!glassReady && P.glass.on && !glassFails) warmUp();
-  measure(false, ms);
 }
 
 // Runs each glass shader once on a single pixel, one per frame, so nothing is left to prepare at the first tap.
@@ -1185,19 +1185,36 @@ function warmUp() {
   if (PAGE.openingCrack && !calm && !openAt) { openAt = 1; setTimeout(openingCrack, PAGE.openingDelay * 1000); }
 }
 
-// Slow computer? Lower the detail a step instead of stuttering. Looks at the usual time between pictures while the
-// glass moves; the first moments after a tap or a resize do not count.
-function measure(restart, ms) {
-  if (restart) { gaps = []; skip = 12; lastGap = 0; return; }
-  const gap = ms - lastGap;
-  lastGap = ms;
-  if (!cracks.length || document.visibilityState !== 'visible' || gap > 250) return;
-  if (skip > 0) { skip--; return; }
-  gaps.push(gap);
-  if (gaps.length < 45) return;
-  const usual = gaps.sort((a, b) => a - b)[22];
-  gaps = [];
-  if (usual > 26 && drop < 3) { drop++; layout(); }
+// Slow graphics card? Lower the detail a step instead of stuttering. This times the card itself, not the screen, so a
+// laptop in battery saver (30 pictures a second) keeps full detail.
+let costs = [], skip = 0, watching = false, lastDrawn = 0;
+function watchSpeed(ms) {
+  const gap = ms - lastDrawn;
+  lastDrawn = ms;
+  if (skip > 0) { skip--; return; }                             // the first moments after a tap or a resize do not count
+  if (!gl.fenceSync) { if (gap < 250) judge(gap, 26); return; }
+  if (watching) return;
+  const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), start = performance.now();
+  let last = start;
+  watching = true;
+  gl.flush();
+  const look = () => {
+    const t = performance.now(), awake = t - last < 16;
+    last = t;
+    if (gl.isContextLost()) { watching = false; return; }
+    if (awake && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) { setTimeout(look, 3); return; }
+    gl.deleteSync(fence);
+    watching = false;
+    if (awake) judge(t - start, 20);                            // the browser put the page to sleep for a moment: does not count
+  };
+  setTimeout(look, 3);
+}
+function judge(cost, limit) {
+  costs.push(cost);
+  if (costs.length < 21) return;
+  const usual = costs.sort((a, b) => a - b)[10];
+  costs = [];
+  if (usual > limit && drop < 3) { drop++; layout(); }
 }
 
 function pointOnHello(dx, dy) {            // 0,0 = middle of "hello"; 1 = artwork width / height; y up
@@ -1236,7 +1253,7 @@ function startGL() {
   gl = canvas.getContext('webgl2', opts) || canvas.getContext('webgl', opts);
   if (!gl) return false;
   parallel = gl.getExtension('KHR_parallel_shader_compile');
-  fbo = {}; live = []; runs = []; glassReady = false; warm = 0; shown = false; whole = true;
+  fbo = {}; live = []; runs = []; watching = false; glassReady = false; warm = 0; shown = false; whole = true;
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
