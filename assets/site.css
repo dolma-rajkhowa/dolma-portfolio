@@ -1,0 +1,217 @@
+/* site.css
+   The look of every page: white paper, black Helvetica, cut crystal.
+   Dolma Rajkhowa (Vodra)
+
+   What you may want to change is in the first 30 lines. */
+
+@font-face { font-family: 'Heros'; src: url('heros.woff2') format('woff2'); font-display: swap; }       /* TeX Gyre Heros, the free cut of Helvetica */
+
+:root {
+  --paper: #ffffff;
+  --ink: #0a0a0a;                          /* words */
+  --quiet: #6b6b6b;                        /* small words that matter less */
+  --type: 'Heros', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  --edge: clamp(18px, 2.48vw, 72px);       /* the white margin left and right. everything on a page starts and ends on it */
+  --gap: clamp(12px, 1.64vw, 40px);        /* the white between two works */
+
+  --text: clamp(17px, .7vw + 6.5px, 24px);         /* text to read */
+  --title: clamp(42px, 5.2vw, 120px);              /* the name of a room */
+  --small: clamp(14px, .3vw + 10px, 17px);         /* captions */
+}
+
+/* ------------------------------------------------------------------ basics */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { background: var(--paper); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { color: var(--ink); background: var(--paper); font: 400 var(--text)/1.42 var(--type); letter-spacing: -.006em; text-transform: lowercase; overflow-x: clip; }
+img, video { display: block; width: 100%; height: auto; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+h1, h2, h3, strong { font-weight: 400; font-size: inherit; }
+ul { list-style: none; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ------------------------------------------------------------------ crystal buttons
+   Every button is as wide as its word. The crystal around it is one picture, stretched in the middle only, so its cut corners stay sharp.
+   The moving light and the breaking happen in crystal.js */
+.plate {
+  --cut: .65; --out: 24px; --side: 58px; --end: 42px;
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  height: 44px; padding: 0 21px; font: 400 18px/1 var(--type); letter-spacing: -.012em; text-transform: lowercase; text-decoration: none; white-space: nowrap; color: var(--ink);
+  background: none; border: 0; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.plate::before {
+  content: ''; position: absolute; inset: calc(-1 * var(--out)); z-index: -1; pointer-events: none;
+  border-style: solid; border-color: transparent; border-width: var(--end) var(--side); border-image: url('crystal/plate-s-15.webp') 63 87 fill;
+}
+.plate.lit::before { visibility: hidden; }
+.plate > span { position: relative; top: -.13em; }              /* in the middle of the crystal, not of the line */
+.plate.lit > span { opacity: 0; }                           /* the word is drawn inside the crystal while the light moves */
+.crystal { position: absolute; z-index: 1; pointer-events: none; }
+[data-weight] { position: relative; }
+[data-weight] > .crystal, .work > .crystal { opacity: 0; transition: opacity .4s; } [data-weight] > .crystal.lit, .work > .crystal.lit { opacity: 1; }
+.grip { position: absolute; z-index: 3; cursor: grab; touch-action: pan-y; }
+.plate[aria-current] { cursor: default; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .42em; } .plate[aria-current]::before { display: none; }       /* the page you are on needs no button */
+
+.plate.large { --cut: 1.06; --out: 40px; --side: 92px; --end: 66px; height: 72px; padding: 0 36px; font-size: 33px; letter-spacing: -.025em; }
+.plate.large::before { border-image: url('crystal/plate-l-15.webp') 99 138 fill; }
+@media (max-resolution: 1.2dppx) { .plate::before { border-image: url('crystal/plate-s-10.webp') 42 58 fill; } .plate.large::before { border-image: url('crystal/plate-l-10.webp') 66 92 fill; } }
+@media (min-resolution: 1.8dppx) { .plate::before { border-image: url('crystal/plate-s-20.webp') 84 116 fill; } .plate.large::before { border-image: url('crystal/plate-l-20.webp') 132 184 fill; } }
+@media (min-resolution: 2.6dppx) { .plate::before { border-image: url('crystal/plate-s-30.webp') 126 174 fill; } .plate.large::before { border-image: url('crystal/plate-l-30.webp') 198 276 fill; } }
+
+.row-of-plates { display: flex; flex-wrap: wrap; gap: 20px 18px; }
+
+/* ------------------------------------------------------------------ the top of the inner pages */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(18px, 1.64vw, 34px) var(--edge) 0; overflow-x: clip; }
+.home { display: block; width: 110px; flex: none; }          /* the small living hello is the way home */
+.home video { aspect-ratio: 264 / 96; }
+.top .name { flex: 1; padding-left: clamp(6px, .8vw, 22px); }
+.top nav { display: flex; align-items: center; gap: 18px; }
+
+/* ------------------------------------------------------------------ the opening: one big word, its last letter alive, crystals on it */
+.opening { --size: 18.6vw; --base: calc(19.9vw + var(--lift, 0vw)); position: relative; height: calc(31vw + var(--lift, 0vw) * 2); overflow: clip; }
+.opening h1 { position: absolute; left: calc(var(--edge) - var(--nudge) * var(--size)); top: calc(var(--base) - .932 * var(--size)); font-size: var(--size); line-height: 1; letter-spacing: -.045em; white-space: nowrap; }
+.opening [data-living] { position: relative; display: inline-block; color: transparent; }
+.opening [data-living] video { position: absolute; top: .39em; height: .5606em; mix-blend-mode: multiply; }
+.opening [data-living='o'] video { left: .0168em; width: .5124em; }
+.opening [data-living='é'] video { left: .0222em; width: .5085em; }
+.opening [data-living='é']::before { content: 'é'; position: absolute; left: 0; top: 0; color: var(--ink); clip-path: inset(0 -.1em .633em -.1em); }       /* the accent stays black */
+.opening > .crystal, .opening > .stones { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+.opening > .crystal { pointer-events: auto; touch-action: pan-y; opacity: 0; }
+.opening.lit > .crystal { opacity: 1; }
+.opening.lit > .stones { visibility: hidden; }
+
+/* ------------------------------------------------------------------ the portfolio */
+.wall { padding: 0 var(--edge); overflow-x: clip; }
+.room { padding-top: clamp(84px, 10vw, 220px); scroll-margin-top: calc(-1 * clamp(44px, 6vw, 130px)); }
+.room-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); border-top: 1px solid var(--ink); padding: clamp(16px, 1.5vw, 30px) 0 clamp(30px, 4vw, 84px); }
+.room-head h2 { grid-column: 1 / span 6; margin: -.06em 0 0 calc(-1em * var(--nudge, .04)); font-size: var(--title); line-height: .94; letter-spacing: -.05em; text-wrap: balance; }
+.room-head div { grid-column: 7 / span 6; max-width: 36em; }
+.room-head p + p { margin-top: .8em; }
+
+/* The works hang in rows on twelve columns. --a is the shape of a work (width divided by height): that is all a row needs to give
+   every work in it the same height, without cutting anything. --at and --wide leave white paper next to a row */
+.hang { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: clamp(26px, 3vw, 64px); }
+.row { grid-column: var(--at, 1) / span var(--wide, 12); display: flex; align-items: flex-start; gap: var(--gap); }
+.row > .work { flex: var(--a) 1 calc(var(--a) * var(--extra, 0) * var(--gap)); min-width: 0; }
+.stack { flex: var(--a) 1 0; min-width: 0; display: grid; gap: var(--gap); }
+.work { position: relative; }
+.work a { position: relative; display: block; aspect-ratio: var(--a); overflow: hidden; background: #efefef; }
+.work a > img, .work a > video { position: absolute; inset: 0; height: 100%; object-fit: cover; }
+.work figcaption { padding-top: .7em; font-size: var(--small); line-height: 1.35; }
+.work figcaption span { color: var(--quiet); }
+
+.foot { margin-top: clamp(96px, 12vw, 260px); padding: clamp(16px, 1.5vw, 30px) 0 clamp(40px, 4.4vw, 90px); border-top: 1px solid var(--ink); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
+.foot .say { grid-column: 1 / span 6; margin: -.06em 0 0 calc(-1em * var(--nudge, .04)); font-size: var(--title); line-height: .94; letter-spacing: -.05em; text-decoration: none; justify-self: start; }
+.foot .say:hover { text-decoration: underline; text-decoration-thickness: .035em; text-underline-offset: .12em; }
+.foot div { grid-column: 7 / span 6; }
+.foot .row-of-plates { margin-top: clamp(24px, 2.4vw, 48px); }
+
+/* ------------------------------------------------------------------ the résumé */
+.part { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); margin-top: clamp(64px, 7vw, 150px); border-top: 1px solid var(--ink); padding-top: clamp(16px, 1.5vw, 30px); scroll-margin-top: 24px; }
+.part h2 { grid-column: 1 / span 6; align-self: start; position: sticky; top: 24px; margin: -.06em 0 0 calc(-1em * var(--nudge, .04)); font-size: var(--title); line-height: .94; letter-spacing: -.05em; text-wrap: balance; }
+.part > div { grid-column: 7 / span 6; }
+.part > div > p { max-width: 36em; }
+.part p + p { margin-top: .8em; }
+.job { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); column-gap: var(--gap); }
+.job + .job { margin-top: clamp(26px, 2.4vw, 48px); padding-top: clamp(14px, 1.2vw, 24px); border-top: 1px solid #d9d9d9; }
+.job span, .job em, .facts dt { color: var(--quiet); font-style: normal; display: block; }
+.job li, .list li { text-wrap: pretty; }
+.job li + li { margin-top: .45em; }
+.facts { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); gap: .7em var(--gap); }
+.contact { margin-top: clamp(26px, 2.6vw, 52px); }
+
+/* ------------------------------------------------------------------ the cover */
+.cover { height: 100svh; min-height: 320px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+  --wide: calc(min(100vw, 177.78svh) * var(--zoom, 1));                                                           /* hello's picture */
+  --in: max(var(--edge), min(50vw - .3387 * var(--wide), 50vw - 338px)); }         /* the left side of the h and the right side of the o: everything lines up with them */
+.art, .art canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+.art { z-index: 0; }
+.art canvas { opacity: 0; transition: opacity .5s; touch-action: pinch-zoom; }
+.art-ready .art canvas { opacity: 1; }
+.art img { position: absolute; left: 50%; top: 45.5%; width: calc(min(100vw, 177.78vh) * .6929 * var(--zoom, 1)); height: auto; max-width: none; transform: translate(-50%, -50%); }     /* same place and size as the moving version, so the swap is invisible */
+.art-ready .art img { visibility: hidden; transition: visibility 0s .5s; }
+.art video { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+@media (max-aspect-ratio: 3/4) { :root { --zoom: 1.34; } }
+
+.cover .top, .band { position: relative; z-index: 1; overflow-x: clip; padding-left: var(--in); padding-right: var(--in); pointer-events: none; }       /* empty paper lets taps through to the glass */
+.cover .top a, .band .plate { pointer-events: auto; }
+.cover .top { padding-top: clamp(18px, 3.2svh, 40px); align-items: baseline; }
+.cover .top a { text-decoration: none; }
+.cover .top a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.cover .top nav { gap: 1.5em; }
+.band { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: max(clamp(28px, 5.4svh, 64px), env(safe-area-inset-bottom)); }
+.band p { max-width: 25em; }
+.band .hint { color: var(--quiet); transition: opacity .6s; }
+.touched .hint { opacity: 0; }
+.band nav { display: flex; gap: 24px; }
+
+/* ------------------------------------------------------------------ a work, seen big */
+.viewing { overflow: hidden; }
+.view { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; background: var(--paper); color: var(--ink); padding: clamp(18px, 1.64vw, 34px) var(--edge) clamp(26px, 2.2vw, 44px); }
+.view:focus { outline: 0; }
+.view[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(18px, 1.8vw, 34px); }
+.stage { display: grid; place-items: center; min-height: 0; container-type: size; touch-action: pan-y pinch-zoom; }
+.stage > * { grid-area: 1 / 1; width: min(100cqw, 100cqh * var(--shape)); height: auto; aspect-ratio: var(--shape); background: #efefef; }
+.view-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 24px; }
+.view-name { text-transform: lowercase; }
+.view-bar nav { display: flex; gap: 18px; }
+
+/* ------------------------------------------------------------------ very large screens */
+@media (min-width: 2100px) {
+  .plate { --cut: .83; --out: 31px; --side: 74px; --end: 54px; height: 56px; padding: 0 27px; font-size: 23px; }
+  .plate.large { --cut: 1.36; --out: 51px; --side: 118px; --end: 84px; height: 92px; padding: 0 46px; font-size: 43px; }
+  .home { width: 148px; } .top nav, .row-of-plates { gap: 24px; } .band nav { gap: 32px; }
+}
+
+/* ------------------------------------------------------------------ small screens */
+@media (max-width: 1100px) { .band nav { gap: 18px; } .plate.large { --cut: .85; --out: 32px; --side: 74px; --end: 53px; height: 58px; padding: 0 28px; font-size: 26px; } }
+@media (max-width: 860px) {
+  .home { width: 92px; }
+  .top nav { gap: 12px; }
+  .top .plate { height: 38px; padding: 0 14px; font-size: 16px; --cut: .56; --out: 21px; --side: 50px; --end: 36px; }
+  .row-of-plates { gap: 18px 14px; }
+  .room-head, .foot, .part { display: block; }
+  .room-head div, .foot div, .part > div { margin-top: 20px; }
+  .part h2 { position: static; }
+  .job, .facts { display: block; }
+  .job ul { margin-top: .9em; }
+  .facts dd + dt { margin-top: .8em; }
+  .hang { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 22px; align-items: start; }
+  .row, .stack { display: contents; }
+  .work { grid-column: span var(--m, 4); }
+}
+@media (max-width: 760px) {
+  .opening { --size: 24.4vw; --base: calc(30vw + var(--lift, 0vw) * 1.6); height: 60vw; }
+}
+@media (max-width: 680px) {
+  .home { width: 84px; }
+  .top .name, .top .plate[aria-current] { display: none; }
+  .band { flex-direction: column; align-items: stretch; gap: 22px; }
+  .band nav { justify-content: flex-start; gap: 18px; }
+  .band p { max-width: none; }
+  .cover .top { font-size: 16px; }
+}
+@media (max-width: 350px) { .plate.large { padding: 0 20px; font-size: 24px; } .band nav { gap: 14px; } }
+@media (max-height: 620px) { .hint { display: none; } }
+@media (max-height: 430px) { .band p { font-size: 15px; line-height: 1.35; } .band { flex-direction: row; align-items: flex-end; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media (forced-colors: active) { .plate { border: 1px solid; } .plate::before { display: none; } }
+
+/* printing the résumé, or saving it as a pdf */
+@media print {
+  @page { margin: 14mm 15mm; }
+  :root { --edge: 0px; --gap: 6mm; --title: 15pt; --text: 9.6pt; --small: 8pt; }
+  body { line-height: 1.38; }
+  .top, .foot, .row-of-plates, .opening > .crystal, .opening > .stones, .opening video { display: none; }
+  .opening { height: auto; }
+  .opening h1 { position: static; font-size: 26pt; }
+  .opening h1::before { content: 'dolma rajkhowa, '; }
+  .opening [data-living] { color: var(--ink); } .opening [data-living]::before { display: none; }
+  .part { display: grid; margin-top: 7mm; padding-top: 2.5mm; border-top-width: .6pt; }
+  .part h2 { position: static; line-height: 1.05; letter-spacing: -.03em; grid-column: 1 / span 3; }
+  .part > div { grid-column: 4 / span 9; margin: 0; }
+  .job, .facts { display: grid; break-inside: avoid; } .facts { gap: 1mm 6mm; } .contact { margin-top: 3mm; }
+  .job + .job { margin-top: 3.5mm; padding-top: 2.5mm; border-top-width: .4pt; }
+  .job ul { margin: 0; } .job li + li { margin-top: .15em; }
+}
