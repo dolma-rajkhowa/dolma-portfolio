@@ -92,21 +92,21 @@ vec3 studio(vec3 d){ vec3 a = d / (abs(d.x) + abs(d.y) + max(d.z, 0.0001)); retu
 const STONE_V = `#version 300 es
 precision highp float; in vec2 aPos; uniform vec4 uBox;
 void main(){ vec2 p = (aPos - uBox.xy) / uBox.zw; gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0); }`;
-const SEE_STONE = `#version 300 es
+const stoneShader = lens => `#version 300 es
 ${COMMON}${PAPER}
 uniform vec2 uRes, uJitter; uniform vec3 uEye; uniform float uGain; layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2;
-vec3 sumS = vec3(0.0), sumL = vec3(0.0);
+${lens ? `vec3 best = vec3(0.0), from = vec3(0.0), to = vec3(0.0);` : `vec3 sumS = vec3(0.0), sumL = vec3(0.0);
 void see(vec3 p, vec3 d, vec3 w){
   if (d.z < -0.0008){ vec3 live, c = paperAt(p.xy - d.xy * (max(p.z, 0.0) / d.z), live) * w; sumS += c; sumL += c * live; }
   else sumS += studio(d) * w;
-}
+}`}
 void main(){
   vec2 px = uBox.xy + (vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) + uJitter) / uRes * uBox.zw;
   vec3 d = normalize(vec3((px - uEye.xy) / uEye.z, -1.0)), ro = vec3(px, 0.0) - d * (uTop / -d.z), n; float t;
   if (!enter(ro, d, t, n)) discard;
   vec3 hit = ro + d * t, ior = uBend + (waves() - 0.5) * uFire, e = 1.0 / ior; mat3 w = slices();
   float c0 = -dot(n, d); vec3 ci = vec3(c0), ct = sqrt(1.0 - e * e * (1.0 - ci * ci)), F = fresnel(ci, ct, vec3(1.0), ior);
-  sumS += studio(reflect(d, n)) * (w * F);
+  ${lens ? '' : 'sumS += studio(reflect(d, n)) * (w * F);'}
   vec3 k0 = e * ci - ct, px3 = vec3(hit.x), py3 = vec3(hit.y), pz3 = vec3(hit.z), dx = e * d.x + k0 * n.x, dy = e * d.y + k0 * n.y, dz = e * d.z + k0 * n.z, power = 1.0 - F, way = vec3(0.0);
   for (int b = 0; b < 5; b++){
     vec4 f = uP[leave(vec3(px3.y, py3.y, pz3.y), vec3(dx.y, dy.y, dz.y))];      // the middle colour finds the face, the others follow it there
@@ -114,16 +114,20 @@ void main(){
     px3 += dx * tt; py3 += dy * tt; pz3 += dz * tt; way += tt;
     vec3 kk = 1.0 - ior * ior * (1.0 - c1 * c1), pass = step(vec3(0.0001), kk), c2 = sqrt(max(kk, 0.0001)), fr = mix(vec3(1.0), fresnel(c1, c2, ior, vec3(1.0)), pass), m = c2 - ior * c1, out3 = power * (1.0 - fr);
     vec3 ox = ior * dx + m * f.x, oy = ior * dy + m * f.y, oz = ior * dz + m * f.z;
-    if (out3.x > 0.004) see(vec3(px3.x, py3.x, pz3.x), vec3(ox.x, oy.x, oz.x), w[0] * out3.x * exp(-uAbsorb * way.x));
+${lens ? `    vec3 down = out3 * step(oz, vec3(-0.0008)) * exp(-uAbsorb * way);
+    if (dot(down, vec3(1.0)) > dot(best, vec3(1.0))){ vec3 z = max(pz3, 0.0) / min(oz, vec3(-0.0008)); best = down; from = px3 - ox * z; to = py3 - oy * z; }` : `    if (out3.x > 0.004) see(vec3(px3.x, py3.x, pz3.x), vec3(ox.x, oy.x, oz.x), w[0] * out3.x * exp(-uAbsorb * way.x));
     if (out3.y > 0.004) see(vec3(px3.y, py3.y, pz3.y), vec3(ox.y, oy.y, oz.y), w[1] * out3.y * exp(-uAbsorb * way.y));
-    if (out3.z > 0.004) see(vec3(px3.z, py3.z, pz3.z), vec3(ox.z, oy.z, oz.z), w[2] * out3.z * exp(-uAbsorb * way.z));
+    if (out3.z > 0.004) see(vec3(px3.z, py3.z, pz3.z), vec3(ox.z, oy.z, oz.z), w[2] * out3.z * exp(-uAbsorb * way.z));`}
     power *= fr;
-    if (power.x + power.y + power.z < 0.03) break;
+    if (power.x + power.y + power.z < 0.04) break;
     dx -= 2.0 * c1 * f.x; dy -= 2.0 * c1 * f.y; dz -= 2.0 * c1 * f.z;
-    if (b == 4) sumS += (w * power) * 0.3;
+    ${lens ? '' : 'if (b == 4) sumS += (w * power) * 0.3;'}
   }
-  o = vec4(sumS * uGain, 1.0); o2 = vec4(sumL * uGain, 1.0);
+${lens ? `  // where the strongest light of this point comes from (how far from here, and how far apart red and blue are), and how much it is
+  vec2 mid = vec2(from.y, to.y); vec3 none, c = vec3(paperAt(vec2(from.x, to.x), none).r, paperAt(mid, none).g, paperAt(vec2(from.z, to.z), none).b);
+  o = vec4(mid - px, vec2(from.x - from.z, to.x - to.z) * 0.5); o2 = vec4(best * c * uGain, 1.0);` : `  o = vec4(sumS * uGain, 1.0); o2 = vec4(sumL * uGain, 1.0);`}
 }`;
+const SEE_STONE = stoneShader(false), LENS = stoneShader(true);
 
 // the light on the paper: first the shadow of every stone, then the light that came through it, drop by drop
 const SHADE_V = `#version 300 es
@@ -189,12 +193,14 @@ const COPY = `#version 300 es
 precision highp float; uniform sampler2D uTex; uniform vec2 uRes; out vec4 o; void main(){ o = textureLod(uTex, gl_FragCoord.xy / uRes, 0.0); }`;
 // onto the screen, as a layer above the page: the stones cover it, their shadow darkens it, the light they throw brightens it
 const SHOW = `#version 300 es
-precision highp float; uniform sampler2D uTex, uTex2, uPage, uLive, uLight; uniform vec2 uRes; uniform vec4 uBox, uMapBox, uLiveBox; uniform float uLod; out vec4 o;
+precision highp float; uniform sampler2D uTex, uTex2, uFar, uPage, uLive, uLight; uniform vec2 uRes; uniform vec4 uBox, uMapBox, uLiveBox; uniform float uLod, uStill; out vec4 o;
 vec3 screen(vec3 c){ return mix(12.92 * c, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+vec3 ink(vec2 q){ vec2 w = (q - uLiveBox.xy) / uLiveBox.zw; vec3 c = min(vec3(1.0), textureLod(uLive, w, 0.0).rgb * 1.03); return w.x < 0.0 || w.y < 0.0 || w.x > 1.0 || w.y > 1.0 ? vec3(0.0) : c * c * (c * 0.305306011 + 0.682171111) + c * 0.012522878 - 1.0; }
 void main(){
-  vec2 v = gl_FragCoord.xy / uRes, q = vec2(v.x, 1.0 - v.y); vec4 a = textureLod(uTex, v, 0.0); vec3 b = textureLod(uTex2, v, 0.0).rgb;
+  vec2 v = gl_FragCoord.xy / uRes, q = vec2(v.x, 1.0 - v.y), at = uBox.xy + q * uBox.zw; vec4 a = textureLod(uTex, v, 0.0); vec3 b = textureLod(uTex2, v, 0.0).rgb;
+  if (uStill > 0.5){ vec4 f = textureLod(uFar, v, 0.0); b *= vec3(ink(at + f.xy + f.zw).r, ink(at + f.xy).g, ink(at + f.xy - f.zw).b); }      // nothing moves but the word: then the way of the light is known already
   float s = clamp(a.a, 0.0, 1.0); vec3 c = screen(clamp((a.rgb + b) / max(s, 1e-4), 0.0, 1.0)) * s;
-  vec2 at = uBox.xy + q * uBox.zw, w = (at - uLiveBox.xy) / uLiveBox.zw; vec3 p = textureLod(uPage, q, uLod).rgb; bool word = w.x >= 0.0 && w.y >= 0.0 && w.x <= 1.0 && w.y <= 1.0; if (word) p *= textureLod(uLive, w, 0.0).rgb;
+  vec2 w = (at - uLiveBox.xy) / uLiveBox.zw; vec3 p = textureLod(uPage, q, uLod).rgb; bool word = w.x >= 0.0 && w.y >= 0.0 && w.x <= 1.0 && w.y <= 1.0; if (word) p *= textureLod(uLive, w, 0.0).rgb;
   vec3 l = pow(max(textureLod(uLight, (at - uMapBox.xy) / uMapBox.zw, 0.0).rgb, 0.0), vec3(1.0 / 2.2)); float m = min(1.0, min(l.r, min(l.g, l.b)));
   o = word ? vec4(c + (1.0 - s) * min(p * l, 1.0), 1.0) : vec4(c + (1.0 - s) * clamp(p * (l - m), vec3(0.0), 1.0 - p * m), s + (1.0 - s) * (1.0 - m));       // where no crystal covers the living word, it is painted here
 }`;
@@ -321,7 +327,7 @@ function Engine(canvas) {
   if (!gl || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return null;
   const parallel = gl.getExtension('KHR_parallel_shader_compile'), prog = {};
   const want = (name, v, f) => { const p = gl.createProgram(), parts = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p); prog[name] = { p, parts, u: null }; };
-  want('studio', FULL, STUDIO); want('stone', STONE_V, SEE_STONE); want('shade', SHADE_V, SHADE_F); want('drop', DROP_V, DROP_F); want('weave', FULL, WEAVE); want('level', FULL, LEVEL); want('line', FULL, LINE); want('copy', FULL, COPY); want('show', FULL, SHOW);
+  want('studio', FULL, STUDIO); want('stone', STONE_V, SEE_STONE); want('lens', STONE_V, LENS); want('shade', SHADE_V, SHADE_F); want('drop', DROP_V, DROP_F); want('weave', FULL, WEAVE); want('level', FULL, LEVEL); want('line', FULL, LINE); want('copy', FULL, COPY); want('show', FULL, SHOW);
   const built = () => Object.values(prog).every(q => !parallel || gl.getProgramParameter(q.p, parallel.COMPLETION_STATUS_KHR));
   const use = name => {
     const q = prog[name];
@@ -347,7 +353,7 @@ function Engine(canvas) {
   const target = (w, h, n, c, plain) => {
     const t = { w, h, tex: [], fb: gl.createFramebuffer() }; for (let i = 0; i < n; i++) t.tex.push(texture(w, h, !plain));
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); t.tex.forEach((x, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, x, 0)); gl.drawBuffers(t.tex.map((x, i) => gl.COLOR_ATTACHMENT0 + i));
-    gl.clearColor(c, c, c, 1); gl.clear(gl.COLOR_BUFFER_BIT); return t;
+    gl.clearColor(c, c, c, c); gl.clear(gl.COLOR_BUFFER_BIT); return t;
   };
   const drop = t => { if (!t) return; t.tex.forEach(x => gl.deleteTexture(x)); gl.deleteFramebuffer(t.fb); };
   const buffer = gl.createBuffer(); gl.bindVertexArray(gl.createVertexArray()); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -386,13 +392,29 @@ function Engine(canvas) {
     },
     close(s) { for (const t of [s.one, s.sum, s.sum2, s.light, s.lightNow]) drop(t); if (s.page) gl.deleteTexture(s.page); if (s.word) { for (const t of ['woven', 'level', 'done']) drop(s.word[t]); for (const t of ['tiles', 'mask', 'map']) gl.deleteTexture(s.word[t]); } },
 
+    // all stones, seen from above
+    draw(s, name, stones, more) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, s.one.fb); gl.viewport(0, 0, s.W, s.H); this.only(s); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      const q = use(name); set(q, { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uBox: [0, 0, s.w, s.h], uMapBox: s.map, uPage: s.page || white, uLight: s.light.tex[0], uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uStudio: studio, uLod: s.lod || 0, uRes: [s.W, s.H], uGain: s.gain || 1, ...more });
+      for (const z of stones) {
+        const grow = 2 + z.top * (s.slant || 0.02) * 1.6, out = z.poly.map(p => { const l = Math.hypot(p[0] - z.c[0], p[1] - z.c[1]) || 1; return [p[0] + (p[0] - z.c[0]) / l * grow, p[1] + (p[1] - z.c[1]) / l * grow]; });
+        set(q, { uP: z.data, uN: z.n, uTop: z.top + 2 }); if (!z.core) { shape(q, out, gl.TRIANGLE_FAN); continue; }
+        const [x0, y0, x1, y1] = z.core;
+        for (const t of z.strips) { set(q, { uP: t.data, uN: t.n }); const p = clip(clip(out, 1, 0, t.b), -1, 0, -t.a); for (const part of t.a >= x0 && t.b <= x1 ? [clip(p, 0, 1, y0), clip(p, 0, -1, -y1)] : [p]) if (part.length > 2) shape(q, part, gl.TRIANGLE_FAN); }
+        set(q, { uN: 2 }); shape(q, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], gl.TRIANGLE_FAN);       // the clear middle only needs its top and its floor
+      }
+      bare(); gl.disable(gl.SCISSOR_TEST);
+    },
+    only(s) { if (s.part) { const [x, y, w, h] = s.part, d = s.d; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(x * d), Math.floor(s.H - (y + h) * d), Math.ceil(w * d), Math.ceil(h * d)); } },      // the part of the picture where crystal can be
+    // once everything lies still, the way of the light through the crystal is written down. From then on only the word has to be drawn anew
+    rest(s, stones, eye) { if (!s.still) { this.draw(s, 'lens', stones, { uEye: eye, uJitter: [0, 0], uWave: 0.5 }); s.still = true; } },
+
     // one more sample of the picture. moving: the stones, the light or the eye changed since the last one
     frame(s, stones, sun, eye, moving) {
       if (moving) { s.n = Math.min(s.n, 1); s.ln = Math.min(s.ln, 2); }
       const [a, b, wave, turn, r] = SEQ[(s.i = (s.i || 0) + 1) % 64], L = { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uWave: wave, uBox: [0, 0, s.w, s.h], uMapBox: s.map };
-      const accumulate = (into, tex, w, h, n) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uRes: [w, h] }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); };
-      gl.disable(gl.SCISSOR_TEST);
-      if (s.ln < 48 && !(s.slow && !moving && s.i % 2)) {
+      const accumulate = (into, tex, w, h, n, part) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); if (part) this.only(s); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uRes: [w, h] }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); };
+      if (s.ln < 48 && !(s.i % 2 && (moving ? s.ln > 1 && s.word : s.slow))) {
         const soft = s.soft === undefined ? 0.05 : s.soft, rad = soft * Math.sqrt(r), sn = norm([sun[0] + Math.cos(turn * 6.283) * rad, sun[1] + Math.sin(turn * 6.283) * rad, sun[2]]), off = z => [-sn[0] / sn[2] * z, -sn[1] / sn[2] * z], amb = s.ambient === undefined ? 1 - CRYSTAL.shadow : s.ambient;
         gl.bindFramebuffer(gl.FRAMEBUFFER, s.lightNow.fb); gl.viewport(0, 0, s.mw, s.mh); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
         let q = use('shade'); set(q, { uMapBox: s.map, uC: [amb, amb, amb] });
@@ -403,15 +425,17 @@ function Engine(canvas) {
         for (const z of stones) {
           const o = off(z.top); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of z.poly) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
           x0 += Math.min(0, o[0]) - 2; y0 += Math.min(0, o[1]) - 2; x1 += Math.max(0, o[0]) + 2; y1 += Math.max(0, o[1]) + 2;
-          let areas = [[x0, y0, x1, y1]];
-          if (z.core) {                                // the edge of that shape wanders a little with every sample, so nobody can see where it ends
-            const t = off(z.T), go = z.T / Math.sqrt(CRYSTAL.bend ** 2 - 1 + sn[2] ** 2), [gx, gy] = [-sn[0] * go, -sn[1] * go], [x2, y2, x3, y3] = z.core;
-            const c = [x2 - Math.min(0, gx) + a * 20, y2 - Math.min(0, gy) + b * 20, x3 - Math.max(0, gx) - wave * 20, y3 - Math.max(0, gy) - r * 20], [hx0, hy0, hx1, hy1] = [c[0] + t[0], c[1] + t[1], c[2] + t[0], c[3] + t[1]];
-            areas = [[x0, y0, hx0, y1], [hx1, y0, x1, y1], [hx0, y0, hx1, hy0], [hx0, hy1, hx1, y1]]; flat.push([z, c, sn]);
-          }
-          for (const [ax, ay, bx, by] of areas) {
-            const cols = Math.max(1, Math.round((bx - ax) / step)), rows = Math.max(1, Math.round((by - ay) / step));
-            set(q, { uP: z.data, uN: z.n, uTop: z.top + 2, uCols: cols, uFrom: [ax, ay, (bx - ax) / cols, (by - ay) / rows], uEnergy: (1 - amb) * (bx - ax) / cols * (by - ay) / rows / (step * step) }); gl.drawArrays(gl.POINTS, 0, cols * rows * 3);
+          const fall = (ax, ay, bx, by) => {               // rain on this part of it
+            if (bx <= ax || by <= ay) return; const cols = Math.max(1, Math.round((bx - ax) / step)), rows = Math.max(1, Math.round((by - ay) / step));
+            set(q, { uCols: cols, uFrom: [ax, ay, (bx - ax) / cols, (by - ay) / rows], uEnergy: (1 - amb) * (bx - ax) / cols * (by - ay) / rows / (step * step) }); gl.drawArrays(gl.POINTS, 0, cols * rows * 3);
+          };
+          set(q, { uP: z.data, uN: z.n, uTop: z.top + 2 }); if (!z.core) { fall(x0, y0, x1, y1); continue; }
+          // through the clear middle the light is even: that is one flat shape. Its edge wanders a little with every sample, so nobody can see where it ends
+          const t = off(z.T), go = z.T / Math.sqrt(CRYSTAL.bend ** 2 - 1 + sn[2] ** 2), [gx, gy] = [-sn[0] * go, -sn[1] * go], [x2, y2, x3, y3] = z.core;
+          const c = [x2 - Math.min(0, gx) + a * 20, y2 - Math.min(0, gy) + b * 20, x3 - Math.max(0, gx) - wave * 20, y3 - Math.max(0, gy) - r * 20], [hx0, hy0, hx1, hy1] = [c[0] + t[0], c[1] + t[1], c[2] + t[0], c[3] + t[1]]; flat.push([z, c, sn]);
+          for (const k of z.strips) {
+            const l = Math.max(k.a, x0), m = Math.min(k.b, x1); set(q, { uP: k.data, uN: k.n });
+            fall(l, y0, Math.min(m, hx0), y1); fall(Math.max(l, hx1), y0, m, y1); fall(Math.max(l, hx0), y0, Math.min(m, hx1), hy0); fall(Math.max(l, hx0), hy1, Math.min(m, hx1), y1);
           }
         }
         if (flat.length) {
@@ -425,23 +449,14 @@ function Engine(canvas) {
         }
         gl.disable(gl.BLEND); s.ln++; accumulate(s.light, s.lightNow.tex[0], s.mw, s.mh, Math.max(1 / s.ln, moving ? 0.34 : 0.02));
       }
-      const jit = moving && s.n < 2 ? [0, 0] : [a - 0.5, b - 0.5], look = { ...L, uPage: s.page || white, uLight: s.light.tex[0], uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uStudio: studio, uLod: s.lod || 0, uRes: [s.W, s.H], uJitter: jit, uEye: eye, uGain: s.gain || 1 };
-      gl.bindFramebuffer(gl.FRAMEBUFFER, s.one.fb); gl.viewport(0, 0, s.W, s.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      const q = use('stone'); set(q, look);
-      for (const z of stones) {
-        const grow = 2 + z.top * (s.slant || 0.02) * 1.6, out = z.poly.map(p => { const l = Math.hypot(p[0] - z.c[0], p[1] - z.c[1]) || 1; return [p[0] + (p[0] - z.c[0]) / l * grow, p[1] + (p[1] - z.c[1]) / l * grow]; });
-        set(q, { uP: z.data, uN: z.n, uTop: z.top + 2 }); if (!z.core) { shape(q, out, gl.TRIANGLE_FAN); continue; }
-        const [x0, y0, x1, y1] = z.core;
-        for (const t of z.strips) { set(q, { uP: t.data, uN: t.n }); const p = clip(clip(out, 1, 0, t.b), -1, 0, -t.a); for (const part of t.a >= x0 && t.b <= x1 ? [clip(p, 0, 1, y0), clip(p, 0, -1, -y1)] : [p]) if (part.length > 2) shape(q, part, gl.TRIANGLE_FAN); }
-        set(q, { uN: 2 }); shape(q, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], gl.TRIANGLE_FAN);       // the clear middle only needs its top and its floor
-      }
-      bare(); s.n++;
-      accumulate(s.sum, s.one.tex[0], s.W, s.H, Math.max(1 / s.n, moving ? 0.5 : 0.016)); if (s.two) accumulate(s.sum2, s.one.tex[1], s.W, s.H, s.n < 3 ? 1 / s.n : 0.5);
+      this.draw(s, 'stone', stones, { ...L, uEye: eye, uJitter: moving && s.n < 2 ? [0, 0] : [a - 0.5, b - 0.5] }); s.still = false;
+      s.n++;
+      accumulate(s.sum, s.one.tex[0], s.W, s.H, Math.max(1 / s.n, moving ? 0.5 : 0.016), true); if (s.two) accumulate(s.sum2, s.one.tex[1], s.W, s.H, s.n < 3 ? 1 / s.n : 0.5, true);
     },
     show(s, ctx) {
       if (canvas.width < s.W || canvas.height < s.H) { canvas.width = Math.max(canvas.width, s.W); canvas.height = Math.max(canvas.height, s.H); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, s.W, s.H);
-      set(use('show'), { uTex: s.sum.tex[0], uTex2: s.two ? s.sum2.tex[0] : black, uPage: s.page || white, uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uLight: s.light.tex[0], uRes: [s.W, s.H], uBox: [0, 0, s.w, s.h], uMapBox: s.map, uLod: s.lod || 0 }); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      set(use('show'), { uTex: s.sum.tex[0], uTex2: s.still ? s.one.tex[1] : s.two ? s.sum2.tex[0] : black, uFar: s.still ? s.one.tex[0] : black, uStill: s.still ? 1 : 0, uPage: s.page || white, uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uLight: s.light.tex[0], uRes: [s.W, s.H], uBox: [0, 0, s.w, s.h], uMapBox: s.map, uLod: s.lod || 0 }); gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (ctx) { ctx.clearRect(0, 0, s.W, s.H); ctx.drawImage(canvas, 0, canvas.height - s.H, s.W, s.H, 0, 0, s.W, s.H); }
     },
   };
@@ -477,7 +492,7 @@ function slab(points, o) {
   const s = cut(points, o), wide = q => q.reduce((a, [deg, up]) => a + up / Math.tan(deg * Math.PI / 180), 0), core = s.core = clearing(s.poly, Math.max(wide(o.crown), wide(o.keel)) + 0.25 * o.high), each = 1 + o.crown.length + o.keel.length;
   if (!core) return s;
   // seen from above it is worked out in upright strips. Light in a strip never gets as far as the sides at the other end, so every strip only knows the sides near it
-  const xs = s.poly.map(p => p[0]), lo = Math.min(...xs) - 1e3, hi = Math.max(...xs) + 1e3, [x0, , x1] = core, cuts = [lo, x0, ...[1, 2, 3].map(i => x0 + (x1 - x0) * i / 4), x1, hi], far = 1.5 * o.high;
+  const xs = s.poly.map(p => p[0]), lo = Math.min(...xs) - 1e3, hi = Math.max(...xs) + 1e3, [x0, , x1] = core, cuts = [lo, x0, ...[1, 2, 3].map(i => x0 + (x1 - x0) * i / 4), x1, hi], far = 2 * o.high;
   s.strips = cuts.slice(1).map((b, i) => {
     const a = cuts[i], data = new Float32Array(MAXP * 4); data.set(s.data.subarray(0, 8)); let n = 2;
     s.poly.forEach((p, j) => { const q = s.poly[(j + 1) % s.poly.length]; if (Math.max(p[0], q[0]) > a - far && Math.min(p[0], q[0]) < b + far) { data.set(s.data.subarray((2 + j * each) * 4, (2 + (j + 1) * each) * 4), n * 4); n += each; } });
@@ -492,7 +507,8 @@ window.slabTest = async (W, H, d, F) => {
   const u = F / 300, w = W / u, h = H / u, side = 40 / u, pts = '0 55, 3 9, 22 -2, 70 -4, 96 6, 100 46, 97 92, 76 103, 28 102, 4 94'.split(',').map(p => { const [x, y] = p.trim().split(' ').map(Number); return [side + x / 100 * (w - 2 * side), 24 + y / 100 * (h - 154)]; }), whole = slab(pts, SLAB);
   const k = 265 / F, cols = Math.ceil(3.2 * 265 / 16), rows = Math.ceil(1.05 * 265 / 16), L = [side + 78, 24 + 36, cols * 16 / k / u, rows * 16 / k / u], mask = document.createElement('canvas'); mask.width = cols * 16; mask.height = rows * 16; const x = mask.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 9999, 999); x.fillStyle = '#000'; x.font = '265px Helvetica, Arial'; x.fillText('portfolio', 0, 200);
   const film = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = 128; c.height = 192; const g = c.getContext('2d'); for (let i = 0; i < 3000; i++) { g.fillStyle = `rgb(${Math.random() * 255 | 0},0,0)`; g.fillRect(Math.random() * 128, Math.random() * 192, 5, 5); } return c; });
-  const s = E.open({ ...LOOK, w, h, d: d * u, pad: 30, mapScale: 1, drops: 1.9, coarse: 1.35, crumbs: 1.5, slant: 0.28, gain: 1.1, liveBox: L }); out.size = [s.W, s.H, s.mw, s.mh, +(whole.core ? (whole.core[2] - whole.core[0]) * (whole.core[3] - whole.core[1]) / ((w - 2 * side) * (h - 154)) : 0).toFixed(2)];
+  const s = E.open({ ...LOOK, w, h, d: d * u, pad: 30, mapScale: 1, drops: 1.9, coarse: 2, crumbs: 1.3, slant: 0.28, gain: 1.1, liveBox: L }); out.size = [s.W, s.H, s.mw, s.mh, +(whole.core ? (whole.core[2] - whole.core[0]) * (whole.core[3] - whole.core[1]) / ((w - 2 * side) * (h - 154)) : 0).toFixed(2)];
+  s.part = [side - 34, 0, w - 2 * side + 68, h - 100];
   const letters = { mask, cols, rows, map: lay(cols, rows), W: Math.round(L[2] * u * d), H: Math.round(L[3] * u * d), look: look() }, ctx = document.createElement('canvas').getContext('2d'); ctx.canvas.width = s.W; ctx.canvas.height = s.H;
   const px = new Uint8Array(4), sync = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }, eye = [w / 2, h / 2, 2000];
   const run = (name, n, f) => { f(0); sync(); const t = performance.now(); for (let i = 0; i < n; i++) f(i); sync(); out[name] = +((performance.now() - t) / n).toFixed(2); };
@@ -500,7 +516,7 @@ window.slabTest = async (W, H, d, F) => {
   run('word', 20, i => E.word(s, letters, film[i % 2]));
   run('moving', 12, i => { E.word(s, letters, film[i % 2]); E.frame(s, [whole], SUN, eye, true); E.show(s, ctx); }); await new Promise(r => setTimeout(r, 60));
   for (let i = 0; i < 60; i++) E.frame(s, [whole], SUN, eye, false); sync();
-  run('steady', 20, i => { E.word(s, letters, film[i % 2]); E.frame(s, [whole], SUN, eye, false); E.show(s, ctx); }); run('steadyNoWord', 20, i => { E.frame(s, [whole], SUN, eye, false); }); run('show', 20, i => E.show(s, ctx)); await new Promise(r => setTimeout(r, 60));
+  run('steady', 20, i => { E.word(s, letters, film[i % 2]); E.frame(s, [whole], SUN, eye, false); E.show(s, ctx); }); E.rest(s, [whole], eye); run('resting', 30, i => { E.word(s, letters, film[i % 2]); E.show(s, ctx); }); run('lens', 10, i => { s.still = false; E.rest(s, [whole], eye); }); run('trace', 10, i => { E.draw(s, 'stone', [whole], { uEye: eye, uJitter: [0, 0], uWave: 0.5 }); }); run('show', 20, i => E.show(s, ctx)); await new Promise(r => setTimeout(r, 60));
   const parts = crack(whole, w * 0.42, h * 0.4, 1.05 * (h - 154), dice(5), { all: true, bevel: 3, gap: 2.4, slant: 0.09, lean: 0.03 }); out.parts = parts.length;
   run('breaking', 8, i => { E.word(s, letters, film[i % 2]); E.frame(s, parts.map(p => p.settle(0.5 + i * 0.05)), SUN, eye, true); E.show(s, ctx); });
   { const t = performance.now(); for (let i = 0; i < 20; i++) parts.map(p => p.settle(0.5)); out.settleJs = +((performance.now() - t) / 20).toFixed(2); }
