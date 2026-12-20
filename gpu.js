@@ -2,8 +2,10 @@
    Real cut crystal on white paper, for the portfolio and résumé of Dolma Rajkhowa (Vodra).
 
    It is a small ray tracer: light is followed through every stone, bent on the way in, bounced around inside,
-   split into its colours and thrown onto the page. Broken glass uses the crack of the "hello" patch
-   (10 rays and 10 web shards, from hello-look.js when it is there).
+   split into its colours and thrown onto the page. Three things are made of it:
+     the tabs and buttons, the big word at the top of a page, and the glass that cracks in front of a work.
+   Everything breaks with the crack of the "hello" patch: 10 rays and 10 web shards.
+   The big word is woven from the living tiles of hello (letters/tiles.mp4) and gets the same look as hello.
 
    You never need to edit this file. The numbers you may want to play with are right here: */
 const CRYSTAL = {
@@ -11,7 +13,8 @@ const CRYSTAL = {
   fire: 0.14,           // how far it splits the colours. 0 = none
   shadow: 0.52,         // how dark the shadows on the paper are. 0 = none, 1 = black
   openAfter: 0.62,      // seconds between a click and the next page, so the break can be seen
-  healAfter: 1.5,       // seconds until a button that stays on the page is whole again
+  healAfter: 1.5,       // seconds until a crystal that stays on the page is whole again
+  openingCrack: true,   // the big word at the top cracks once by itself when its page opens, like hello. false = only when someone touches it
 };
 
 (() => {
@@ -28,7 +31,7 @@ void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position
 
 // the studio the stones are photographed in: a white tent, black flags, a few windows. The camera itself is dark.
 const STUDIO = `#version 300 es
-precision highp float; uniform vec2 uRes; uniform float uEyeDark; out vec4 o;
+precision highp float; uniform vec2 uRes; uniform float uEyeDark, uEnds; out vec4 o;
 float box(vec2 p, vec2 c, vec2 s, float soft){ vec2 d = abs(p - c) - s; return 1.0 - smoothstep(-soft, soft, max(d.x, d.y)); }
 void main(){
   vec2 e = (gl_FragCoord.xy / uRes - 0.5) * 2.0, t = vec2(e.x + e.y, e.x - e.y) * 0.5;
@@ -40,6 +43,10 @@ void main(){
   c += 5.0 * box(vec2(az, el), vec2(-2.30, 0.78), vec2(0.26, 0.20), 0.012) + 3.2 * box(vec2(az, el), vec2(-0.70, 0.62), vec2(0.07, 0.34), 0.010)
      + 3.0 * box(vec2(az, el), vec2(1.20, 0.50), vec2(0.36, 0.045), 0.010) + 3.0 * box(vec2(az, el), vec2(2.45, 0.70), vec2(0.045, 0.28), 0.010)
      + 2.4 * box(vec2(az, el), vec2(0.25, 0.95), vec2(0.18, 0.05), 0.010);
+  if (uEnds > 0.5){                                    // for the two long crystals: a black card and a strip light straight to the left and to the right, or their ends stay grey
+    float a = abs(az) < 1.5708 ? az : az - sign(az) * 3.14159265, low = 1.0 - smoothstep(0.98, 1.06, el);
+    c = mix(c, 0.01, low * box(vec2(a, 0.0), vec2(0.10, 0.0), vec2(0.07, 1.0), 0.010)) + 3.2 * low * box(vec2(a, 0.0), vec2(-0.05, 0.0), vec2(0.05, 1.0), 0.010);
+  }
   o = vec4(vec3(c), 1.0);
 }`;
 
@@ -92,18 +99,15 @@ vec3 studio(vec3 d){ vec3 a = d / (abs(d.x) + abs(d.y) + max(d.z, 0.0001)); retu
 const STONE_V = `#version 300 es
 precision highp float; in vec2 aPos; uniform vec4 uBox;
 void main(){ vec2 p = (aPos - uBox.xy) / uBox.zw; gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0); }`;
-// while things move the picture is worked out like a chessboard: the white squares now, the black ones in the next picture. Nobody sees it, and it is twice as fast
-const TURN = `uniform int uTurn; bool wait(){ ivec2 b = ivec2(gl_FragCoord.xy) >> 3; return uTurn >= 0 && ((b.x + b.y + uTurn) & 1) == 0; }`;
 const stoneShader = lens => `#version 300 es
 ${COMMON}${PAPER}
-uniform vec2 uRes, uJitter; uniform vec3 uEye; uniform float uGain; ${TURN} layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2;
+uniform vec2 uRes, uJitter; uniform vec3 uEye; uniform float uGain; layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2;
 ${lens ? `vec3 best = vec3(0.0), from = vec3(0.0), to = vec3(0.0);` : `vec3 sumS = vec3(0.0), sumL = vec3(0.0);
 void see(vec3 p, vec3 d, vec3 w){
   if (d.z < -0.0008){ vec3 live, c = paperAt(p.xy - d.xy * (max(p.z, 0.0) / d.z), live) * w; sumS += c; sumL += c * live; }
   else sumS += studio(d) * w;
 }`}
 void main(){
-  if (wait()) discard;
   vec2 px = uBox.xy + (vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) + uJitter) / uRes * uBox.zw;
   vec3 d = normalize(vec3((px - uEye.xy) / uEye.z, -1.0)), ro = vec3(px, 0.0) - d * (uTop / -d.z), n; float t;
   if (!enter(ro, d, t, n)) discard;
@@ -192,8 +196,17 @@ void main(){
   vec3 line = uBlue * k, t = mix(c.rgb, abs((line - dot(line, vec3(0.299, 0.587, 0.114))) - (c.rgb - c.a)) + 0.5, k);
   o = vec4(clamp(vec3(0.0196, 0.0196, 0.0314) / max(1.0 - t, 0.003), 0.0, 1.0), 1.0);
 }`;
+// while things move, the picture is worked out in halves, like the white and the black squares of a very fine chessboard (2 x 2 points each).
+// The squares whose turn it is not are filled from the four squares around them. Twice as fast, and nobody sees it
+const BOARD = `#version 300 es
+precision highp float; precision highp int; layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2; void main(){ ivec2 p = ivec2(gl_FragCoord.xy) >> 1; if (((p.x + p.y) & 1) == 0) discard; o = o2 = vec4(0.0); }`;
 const COPY = `#version 300 es
-precision highp float; precision highp int; uniform sampler2D uTex; uniform vec2 uRes; ${TURN} out vec4 o; void main(){ if (wait()) discard; o = textureLod(uTex, gl_FragCoord.xy / uRes, 0.0); }`;
+precision highp float; precision highp int; uniform sampler2D uTex; uniform int uTurn; out vec4 o;
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy), b = p >> 1;
+  if (uTurn >= 0 && ((b.x + b.y) & 1) != uTurn) o = 0.25 * (texelFetch(uTex, p + ivec2(2, 0), 0) + texelFetch(uTex, p - ivec2(2, 0), 0) + texelFetch(uTex, p + ivec2(0, 2), 0) + texelFetch(uTex, p - ivec2(0, 2), 0));
+  else o = texelFetch(uTex, p, 0);
+}`;
 // onto the screen, as a layer above the page: the stones cover it, their shadow darkens it, the light they throw brightens it
 const SHOW = `#version 300 es
 precision highp float; uniform sampler2D uTex, uTex2, uFar, uPage, uLive, uLight; uniform vec2 uRes; uniform vec4 uBox, uMapBox, uLiveBox; uniform float uLod, uStill; out vec4 o;
@@ -236,8 +249,8 @@ function cut(poly, o) {
   const sides = poly.map((p, i) => { const q = poly[(i + 1) % poly.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return { p, q, x: (q[1] - p[1]) / l, y: -(q[0] - p[0]) / l }; });
   add(o.table ? o.table[0] : 0, o.table ? o.table[1] : 0, 1, [c[0], c[1], T]);
   add(0, 0, -1, [c[0], c[1], 0]);
-  const crown = o.crown || [], keel = o.keel || [];
-  for (const s of sides) {
+  for (const s of sides) {                             // o.ends: how many degrees steeper the steps are at the far left and the far right
+    const steeper = (q, i) => (q || []).map(([deg, up]) => [deg + (o.ends ? o.ends[i] * Math.abs(s.x) : 0), up]), crown = steeper(o.crown, 0), keel = steeper(o.keel, 1);
     add(s.x, s.y, 0, [s.p[0], s.p[1], 0]);
     let h = T, k = 0, inset = 0; for (const q of crown) h -= q[1]; for (const q of keel) k += q[1];
     for (const [deg, up] of crown) { const a = deg * Math.PI / 180; add(s.x * Math.sin(a), s.y * Math.sin(a), Math.cos(a), [s.p[0] - s.x * inset, s.p[1] - s.y * inset, h]); h += up; inset += up / Math.tan(a); }
@@ -255,7 +268,7 @@ function cut(poly, o) {
     for (const f of faces) { const n = R(f[0], f[1], f[2]), w = R(f[0] * f[3] - c[0], f[1] * f[3] - c[1], f[2] * f[3]); f[0] = n[0]; f[1] = n[1]; f[2] = n[2]; f[3] = n[0] * (w[0] + c[0]) + n[1] * (w[1] + c[1]) + n[2] * (w[2] + up); }
     top = T + 2 * up + 1;
   }
-  const levels = [0]; let z = 0; for (const q of keel.slice().reverse()) levels.push(z += q[1]); z = T; for (const q of crown.slice().reverse()) levels.push(z -= q[1]); levels.push(T);
+  const levels = [0]; let z = 0; for (const q of (o.keel || []).slice().reverse()) levels.push(z += q[1]); z = T; for (const q of (o.crown || []).slice().reverse()) levels.push(z -= q[1]); levels.push(T);
   return stone(poly, faces, top, T, c, levels);
 }
 function stone(poly, faces, top, T, c, levels) {
@@ -264,10 +277,6 @@ function stone(poly, faces, top, T, c, levels) {
   // its outline at every height where the cut changes: the shadow follows them exactly
   const rings = levels.map(z => { let p = poly; for (let i = 2; i < n && p.length > 2; i++) { const f = faces[i]; if (Math.abs(f[0]) + Math.abs(f[1]) > 0.02) p = clip(p, f[0], f[1], f[3] - f[2] * z + 0.01); } return [z, p]; }).filter(r => r[1].length > 2);
   return { poly, data, n, top, T, c, levels, rings };
-}
-function moved(s, dx, dy) {                            // the same stone, somewhere else
-  const data = s.data.slice(); for (let i = 0; i < s.n; i++) data[i * 4 + 3] += data[i * 4] * dx + data[i * 4 + 1] * dy;
-  const go = ps => ps.map(p => [p[0] + dx, p[1] + dy]); return { ...s, data, poly: go(s.poly), rings: s.rings.map(([z, r]) => [z, go(r)]), c: [s.c[0] + dx, s.c[1] + dy] };
 }
 
 // ---------------------------------------------------------------- the crack of the hello patch: rays through the point you hit, and a web around it
@@ -330,7 +339,7 @@ function Engine(canvas) {
   if (!gl || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return null;
   const parallel = gl.getExtension('KHR_parallel_shader_compile'), prog = {};
   const want = (name, v, f) => { const p = gl.createProgram(), parts = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p); prog[name] = { p, parts, u: null }; };
-  want('studio', FULL, STUDIO); want('stone', STONE_V, SEE_STONE); want('lens', STONE_V, LENS); want('shade', SHADE_V, SHADE_F); want('drop', DROP_V, DROP_F); want('weave', FULL, WEAVE); want('level', FULL, LEVEL); want('line', FULL, LINE); want('copy', FULL, COPY); want('show', FULL, SHOW);
+  want('studio', FULL, STUDIO); want('stone', STONE_V, SEE_STONE); want('lens', STONE_V, LENS); want('shade', SHADE_V, SHADE_F); want('drop', DROP_V, DROP_F); want('weave', FULL, WEAVE); want('level', FULL, LEVEL); want('line', FULL, LINE); want('copy', FULL, COPY); want('board', FULL, BOARD); want('show', FULL, SHOW);
   const built = () => Object.values(prog).every(q => !parallel || gl.getProgramParameter(q.p, parallel.COMPLETION_STATUS_KHR));
   const use = name => {
     const q = prog[name];
@@ -358,17 +367,23 @@ function Engine(canvas) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); t.tex.forEach((x, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, x, 0)); gl.drawBuffers(t.tex.map((x, i) => gl.COLOR_ATTACHMENT0 + i));
     gl.clearColor(c, c, c, c); gl.clear(gl.COLOR_BUFFER_BIT); return t;
   };
-  const drop = t => { if (!t) return; t.tex.forEach(x => gl.deleteTexture(x)); gl.deleteFramebuffer(t.fb); };
+  const drop = t => { if (!t) return; t.tex.forEach(x => gl.deleteTexture(x)); if (t.board) gl.deleteRenderbuffer(t.board); gl.deleteFramebuffer(t.fb); };
+  const halves = t => {                                  // writes the chessboard into the stencil of a target
+    t.board = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, t.board); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, t.w, t.h); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, t.board);
+    gl.viewport(0, 0, t.w, t.h); gl.stencilMask(255); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false);
+    bare(); use('board'); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.colorMask(true, true, true, true); gl.stencilMask(0); gl.disable(gl.STENCIL_TEST);
+  };
   const buffer = gl.createBuffer(); gl.bindVertexArray(gl.createVertexArray()); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   const shape = (q, pts, mode) => { gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts.flat()), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(q.pos); gl.vertexAttribPointer(q.pos, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(mode, 0, pts.length); };
   const bare = () => { for (let i = 0; i < 2; i++) gl.disableVertexAttribArray(i); };
-  let studio = null, white = null, black = null, failed = false;
+  let studio = null, studio2 = null, white = null, black = null, failed = false;
 
   const self = {
     gl, canvas, get ready() { return !failed && !gl.isContextLost() && built(); },
     prepare(eyeDark) {
       if (studio) return;
-      const t = target(512, 512, 1, 0), q = use('studio'); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(0, 0, 512, 512); set(q, { uRes: [512, 512], uEyeDark: eyeDark === undefined ? 1 : eyeDark }); gl.drawArrays(gl.TRIANGLES, 0, 3); studio = t.tex[0]; gl.deleteFramebuffer(t.fb);
+      const light = ends => { const t = target(512, 512, 1, 0), q = use('studio'); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(0, 0, 512, 512); set(q, { uRes: [512, 512], uEyeDark: eyeDark === undefined ? 1 : eyeDark, uEnds: ends }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.deleteFramebuffer(t.fb); return t.tex[0]; };
+      studio = light(0); studio2 = light(1);
       [white, black] = [255, 0].map(v => { const x = texture(1, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([v, v, v, 255])); return x; });
     },
     // a piece of paper to look at: w, h in CSS pixels, d = how many real pixels per CSS pixel, pad = how far the light is followed past its edges
@@ -377,7 +392,7 @@ function Engine(canvas) {
       const s = { ...o, W: Math.max(1, Math.round(o.w * o.d)), H: Math.max(1, Math.round(o.h * o.d)), map: [-o.pad, -o.pad, o.w + 2 * o.pad, o.h + 2 * o.pad], n: 0, ln: 0, page: null, live: null, liveBox: o.liveBox || [0, 0, 1e-6, 1e-6] };
       const k = Math.min(o.mapScale, Math.sqrt(1.2e6 / (s.map[2] * s.map[3]))); s.k = k; s.mw = Math.ceil(s.map[2] * k); s.mh = Math.ceil(s.map[3] * k);
       const many = o.liveBox ? 2 : 1; s.two = many === 2;
-      s.one = target(s.W, s.H, 2, 0); s.sum = target(s.W, s.H, 1, 0); if (s.two) s.sum2 = target(s.W, s.H, 1, 0); s.light = target(s.mw, s.mh, 1, 1); s.lightNow = target(s.mw, s.mh, 1, 1);
+      s.one = target(s.W, s.H, 2, 0); s.sum = target(s.W, s.H, 1, 0); if (s.two) { s.sum2 = target(s.W, s.H, 1, 0); halves(s.one); } s.light = target(s.mw, s.mh, 1, 1); s.lightNow = target(s.mw, s.mh, 1, 1);
       return s;
     },
     page(s, source) { if (!s.page) s.page = texture(1, 1, false, gl.LINEAR_MIPMAP_LINEAR); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.page); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.generateMipmap(gl.TEXTURE_2D); s.lod = Math.max(0, Math.log2(source.width / s.W) - 1); s.n = 0; },
@@ -396,9 +411,9 @@ function Engine(canvas) {
     close(s) { for (const t of [s.one, s.sum, s.sum2, s.light, s.lightNow]) drop(t); if (s.page) gl.deleteTexture(s.page); if (s.word) { for (const t of ['woven', 'level', 'done']) drop(s.word[t]); for (const t of ['tiles', 'mask', 'map']) gl.deleteTexture(s.word[t]); } },
 
     // all stones, seen from above
-    draw(s, name, stones, more) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, s.one.fb); gl.viewport(0, 0, s.W, s.H); this.only(s); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      const q = use(name); set(q, { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uBox: [0, 0, s.w, s.h], uMapBox: s.map, uPage: s.page || white, uLight: s.light.tex[0], uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uStudio: studio, uLod: s.lod || 0, uRes: [s.W, s.H], uGain: s.gain || 1, ...more });
+    draw(s, name, stones, more, turn = -1) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, s.one.fb); gl.viewport(0, 0, s.W, s.H); this.only(s); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (turn >= 0) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, turn, 255); }
+      const q = use(name); set(q, { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uBox: [0, 0, s.w, s.h], uMapBox: s.map, uPage: s.page || white, uLight: s.light.tex[0], uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uStudio: s.ends ? studio2 : studio, uLod: s.lod || 0, uRes: [s.W, s.H], uGain: s.gain || 1, ...more });
       for (const z of stones) {
         const grow = 2 + z.top * (s.slant || 0.02) * 1.6, out = z.poly.map(p => { const l = Math.hypot(p[0] - z.c[0], p[1] - z.c[1]) || 1; return [p[0] + (p[0] - z.c[0]) / l * grow, p[1] + (p[1] - z.c[1]) / l * grow]; });
         set(q, { uP: z.data, uN: z.n, uTop: z.top + 2 }); if (!z.core) { shape(q, out, gl.TRIANGLE_FAN); continue; }
@@ -406,17 +421,17 @@ function Engine(canvas) {
         for (const t of z.strips) { set(q, { uP: t.data, uN: t.n }); const p = clip(clip(out, 1, 0, t.b), -1, 0, -t.a); for (const part of t.a >= x0 && t.b <= x1 ? [clip(p, 0, 1, y0), clip(p, 0, -1, -y1)] : [p]) if (part.length > 2) shape(q, part, gl.TRIANGLE_FAN); }
         set(q, { uN: 2 }); shape(q, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], gl.TRIANGLE_FAN);       // the clear middle only needs its top and its floor
       }
-      bare(); gl.disable(gl.SCISSOR_TEST);
+      bare(); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST);
     },
     only(s) { if (s.part) { const [x, y, w, h] = s.part, d = s.d; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(x * d), Math.floor(s.H - (y + h) * d), Math.ceil(w * d), Math.ceil(h * d)); } },      // the part of the picture where crystal can be
     // once everything lies still, the way of the light through the crystal is written down. From then on only the word has to be drawn anew
-    rest(s, stones, eye) { if (!s.still) { this.draw(s, 'lens', stones, { uEye: eye, uJitter: [0, 0], uWave: 0.5, uTurn: -1 }); s.still = true; } },
+    rest(s, stones, eye) { if (!s.still) { this.draw(s, 'lens', stones, { uEye: eye, uJitter: [0, 0], uWave: 0.5 }); s.still = true; } },
 
     // one more sample of the picture. moving: the stones, the light or the eye changed since the last one
     frame(s, stones, sun, eye, moving) {
       if (moving) { s.n = Math.min(s.n, 1); s.ln = Math.min(s.ln, 2); }
       const [a, b, wave, turn, r] = SEQ[(s.i = (s.i || 0) + 1) % 64], L = { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uWave: wave, uBox: [0, 0, s.w, s.h], uMapBox: s.map };
-      const turns = moving && s.word && s.n > 0 ? s.i % 2 : -1, accumulate = (into, tex, w, h, n, part) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); if (part) this.only(s); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uRes: [w, h], uTurn: part ? turns : -1 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); };
+      const turns = moving && s.one.board && s.n > 0 ? s.i % 2 : -1, accumulate = (into, tex, w, h, n, part) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); if (part) this.only(s); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uTurn: part ? turns : -1 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); };
       if (s.ln < 48 && !(s.i % 2 && (moving ? s.ln > 1 && s.word : s.slow))) {
         const soft = s.soft === undefined ? 0.05 : s.soft, rad = soft * Math.sqrt(r), sn = norm([sun[0] + Math.cos(turn * 6.283) * rad, sun[1] + Math.sin(turn * 6.283) * rad, sun[2]]), off = z => [-sn[0] / sn[2] * z, -sn[1] / sn[2] * z], amb = s.ambient === undefined ? 1 - CRYSTAL.shadow : s.ambient;
         gl.bindFramebuffer(gl.FRAMEBUFFER, s.lightNow.fb); gl.viewport(0, 0, s.mw, s.mh); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -452,7 +467,7 @@ function Engine(canvas) {
         }
         gl.disable(gl.BLEND); s.ln++; accumulate(s.light, s.lightNow.tex[0], s.mw, s.mh, Math.max(1 / s.ln, moving ? 0.34 : 0.02));
       }
-      this.draw(s, 'stone', stones, { ...L, uEye: eye, uJitter: moving && s.n < 2 ? [0, 0] : [a - 0.5, b - 0.5], uTurn: turns }); s.still = false;
+      this.draw(s, 'stone', stones, { ...L, uEye: eye, uJitter: moving && s.n < 2 ? [0, 0] : [a - 0.5, b - 0.5] }, turns); s.still = false;
       s.n++;
       accumulate(s.sum, s.one.tex[0], s.W, s.H, Math.max(1 / s.n, moving ? (turns < 0 ? 0.5 : 0.7) : 0.016), true); if (s.two) accumulate(s.sum2, s.one.tex[1], s.W, s.H, s.n < 3 ? 1 / s.n : 0.5, true);
     },
@@ -471,7 +486,7 @@ const LOOK = { pad: 10, soft: 0.05, ambient: 1 - CRYSTAL.shadow, slant: 0.02 };
 // ---- 3. the big word at the top of a page: alive like hello, under one long crystal. It is cut like the buttons, and it breaks like them
 // The word is measured in letters 300 high, so it looks the same on every screen. Her 32 tiles are in letters/tiles.mp4
 const TILE = { size: 16, letter: 265 };
-const look = () => { const t = typeof P !== 'undefined' && P.txt ? P.txt : { sat: 2.5, contrast: 3, bright: 1.74, gamma: 0.2, invert: 1, edgeStr: 0.7, edgeStep: 1, edgeCol: '#0040ff' }; return { level: [t.sat, t.contrast, t.bright, Math.max(0.05, t.gamma)], invert: t.invert, strength: t.edgeStr, step: 0.6 * t.edgeStep, blue: [1, 3, 5].map(i => parseInt(t.edgeCol.substr(i, 2), 16) / 255) }; };
+const look = () => { const t = typeof P !== 'undefined' && P.txt ? P.txt : { sat: 2.5, contrast: 3, bright: 1.74, gamma: 0.2, invert: 1, edgeStr: 0.7, edgeStep: 1, edgeCol: '#0040ff' }; return { level: [t.sat, t.contrast, t.bright, Math.max(0.05, t.gamma)], invert: t.invert, strength: t.edgeOn === false ? 0 : t.edgeStr, step: 0.6 * t.edgeStep, blue: [1, 3, 5].map(i => parseInt(t.edgeCol.substr(i, 2), 16) / 255) }; };
 // which tile lies where: any of the 32, turned any way, but never the same one twice next to each other
 function lay(cols, rows) {
   const map = new Uint8Array(cols * rows * 4), R = dice(11);
@@ -490,7 +505,7 @@ function clearing(poly, rim) {
   return best;
 }
 // its cut: thickness, the steps around the top, the steps underneath
-const SLAB = { high: 96, crown: [[52, 16], [36, 10], [20, 5]], keel: [[56, 34], [42, 17], [28, 8]] };
+const SLAB = { high: 96, crown: [[52, 16], [36, 10], [20, 5]], keel: [[56, 34], [42, 17], [28, 8]], ends: [0, 15] };
 function slab(points, o) {
   const s = cut(points, o), wide = q => q.reduce((a, [deg, up]) => a + up / Math.tan(deg * Math.PI / 180), 0), core = s.core = clearing(s.poly, Math.max(wide(o.crown), wide(o.keel)) + 0.25 * o.high), each = 1 + o.crown.length + o.keel.length;
   if (!core) return s;
@@ -510,7 +525,7 @@ window.slabTest = async (W, H, d, F) => {
   const u = F / 300, w = W / u, h = H / u, side = 40 / u, pts = '0 55, 3 9, 22 -2, 70 -4, 96 6, 100 46, 97 92, 76 103, 28 102, 4 94'.split(',').map(p => { const [x, y] = p.trim().split(' ').map(Number); return [side + x / 100 * (w - 2 * side), 24 + y / 100 * (h - 154)]; }), whole = slab(pts, SLAB);
   const k = 265 / F, cols = Math.ceil(3.2 * 265 / 16), rows = Math.ceil(1.05 * 265 / 16), L = [side + 78, 24 + 36, cols * 16 / k / u, rows * 16 / k / u], mask = document.createElement('canvas'); mask.width = cols * 16; mask.height = rows * 16; const x = mask.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 9999, 999); x.fillStyle = '#000'; x.font = '265px Helvetica, Arial'; x.fillText('portfolio', 0, 200);
   const film = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = 128; c.height = 192; const g = c.getContext('2d'); for (let i = 0; i < 3000; i++) { g.fillStyle = `rgb(${Math.random() * 255 | 0},0,0)`; g.fillRect(Math.random() * 128, Math.random() * 192, 5, 5); } return c; });
-  const s = E.open({ ...LOOK, w, h, d: d * u, pad: 30, mapScale: 1, drops: 1.9, coarse: 2, crumbs: 1.3, slant: 0.28, gain: 1.1, liveBox: L }); out.size = [s.W, s.H, s.mw, s.mh, +(whole.core ? (whole.core[2] - whole.core[0]) * (whole.core[3] - whole.core[1]) / ((w - 2 * side) * (h - 154)) : 0).toFixed(2)];
+  const s = E.open({ ...LOOK, w, h, d: d * u, pad: 30, mapScale: 1, drops: 1.9, coarse: 2, crumbs: 1.3, slant: 0.28, gain: 1.1, ends: true, liveBox: L }); out.size = [s.W, s.H, s.mw, s.mh, +(whole.core ? (whole.core[2] - whole.core[0]) * (whole.core[3] - whole.core[1]) / ((w - 2 * side) * (h - 154)) : 0).toFixed(2)];
   s.part = [side - 34, 0, w - 2 * side + 68, h - 100];
   const letters = { mask, cols, rows, map: lay(cols, rows), W: Math.round(L[2] * u * d), H: Math.round(L[3] * u * d), look: look() }, ctx = document.createElement('canvas').getContext('2d'); ctx.canvas.width = s.W; ctx.canvas.height = s.H;
   const px = new Uint8Array(4), sync = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }, eye = [w / 2, h / 2, 2000];
@@ -519,7 +534,7 @@ window.slabTest = async (W, H, d, F) => {
   run('word', 20, i => E.word(s, letters, film[i % 2]));
   run('moving', 12, i => { E.word(s, letters, film[i % 2]); E.frame(s, [whole], SUN, eye, true); E.show(s, ctx); }); await new Promise(r => setTimeout(r, 60));
   for (let i = 0; i < 60; i++) E.frame(s, [whole], SUN, eye, false); sync();
-  run('steady', 20, i => { E.word(s, letters, film[i % 2]); E.frame(s, [whole], SUN, eye, false); E.show(s, ctx); }); E.rest(s, [whole], eye); run('resting', 30, i => { E.word(s, letters, film[i % 2]); E.show(s, ctx); }); run('lens', 10, i => { s.still = false; E.rest(s, [whole], eye); }); run('trace', 10, i => { E.draw(s, 'stone', [whole], { uEye: eye, uJitter: [0, 0], uWave: 0.5, uTurn: -1 }); }); run('show', 20, i => E.show(s, ctx)); await new Promise(r => setTimeout(r, 60));
+  run('steady', 20, i => { E.word(s, letters, film[i % 2]); E.frame(s, [whole], SUN, eye, false); E.show(s, ctx); }); E.rest(s, [whole], eye); run('resting', 30, i => { E.word(s, letters, film[i % 2]); E.show(s, ctx); }); run('lens', 10, i => { s.still = false; E.rest(s, [whole], eye); }); run('trace', 10, i => { E.draw(s, 'stone', [whole], { uEye: eye, uJitter: [0, 0], uWave: 0.5 }); }); run('show', 20, i => E.show(s, ctx)); await new Promise(r => setTimeout(r, 60));
   const parts = crack(whole, w * 0.42, h * 0.4, 1.05 * (h - 154), dice(5), { all: true, bevel: 3, gap: 2.4, slant: 0.09, lean: 0.03 }); out.parts = parts.length;
   run('breaking', 8, i => { E.word(s, letters, film[i % 2]); E.frame(s, parts.map(p => p.settle(0.5 + i * 0.05)), SUN, eye, true); E.show(s, ctx); });
   { const t = performance.now(); for (let i = 0; i < 20; i++) parts.map(p => p.settle(0.5)); out.settleJs = +((performance.now() - t) / 20).toFixed(2); }
