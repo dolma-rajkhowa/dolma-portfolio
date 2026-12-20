@@ -378,6 +378,8 @@ uniform sampler2D uBg;
 uniform sampler2D uTxt;
 uniform sampler2D uField;
 uniform vec4 uPane;
+uniform vec4 uWall;
+uniform vec4 uJoint;
 uniform vec4 uComp1;
 uniform vec4 uOvXform;
 uniform float uOvRot;
@@ -409,7 +411,13 @@ void main() {
     vec4 in2 = uMatte1.y > 0.5 ? bgC : txtC;
     res = mix(in1, in2, mVal);
   }
-  gl_FragColor = vec4(clamp(res.rgb, 0.0, 1.0), 1.0);
+  vec3 page = clamp(res.rgb, 0.0, 1.0);
+  if (uWall.z > 1.0) {                       // the white wall behind hello is tiled: thin lines, only where the page is white
+    vec2 g = abs(fract((gl_FragCoord.xy - uWall.xy) / uWall.zw + 0.5) - 0.5) * uWall.zw;
+    float line = 1.0 - smoothstep(uJoint.w * 0.5 - 0.25, uJoint.w * 0.5 + 0.75, min(g.x, g.y));
+    page *= mix(vec3(1.0), uJoint.rgb, line * smoothstep(0.9, 1.0, min(page.r, min(page.g, page.b))));
+  }
+  gl_FragColor = vec4(page, 1.0);
 }`;
 
 const FIELD_FRAG = `
@@ -680,6 +688,7 @@ const saving = !!(navigator.connection && navigator.connection.saveData);
 let gl, progs = {}, parallel = null, fbo = {};
 let W = 1, H = 1, pd = 1, glassRes = 1, drop = 0;       // page size in CSS px, pixel density, glass detail, quality steps dropped
 let box = [0.5, 0.5, 1, 1], pane = [0.5, 0.5, 1, 1];    // where the 16:9 artwork and the preview pane sit on the page
+let wall = [0, 0, 0, 0], joint = [1, 1, 1];              // the tiles of the white wall: one corner, width, height, and the line colour
 let word = [0, 0, 1, 1];                                // the part of the page the word can touch, in CSS px
 let frameTex, frameReady = false, frameNew = false;     // the picture or video frame being shown
 let video = null, videoLive = false;
@@ -1011,6 +1020,7 @@ function layout() {
   box = [0.5, 0.5 + PAGE.lift, aw / W, ah / H];
   pane = [box[0], box[1], box[2], aw * PANE.h / PANE.w / H];
   root.style.setProperty('--zoom', zoom.toFixed(3));
+  wall = wallGrid();
 
   // the area the word covers after Transform, plus a little for the edge lines
   const c = P.txt, map = tilePlace(), asp = PANE.w / PANE.h, a = rad(c.rot), x = [], y = [];
@@ -1025,6 +1035,13 @@ function layout() {
   fresh = {}; whole = true; frameNew = frameReady;
   if (cracks.length) glassFrames = 0;
   costs = []; skip = 10;
+}
+// the wall's tiles are measured from the glass button in the corner (data-wall), so wall and buttons always line up
+function wallGrid() {
+  const el = document.querySelector('[data-wall]'), r = el && el.getBoundingClientRect();
+  if (!r || !r.width) return [0, 0, 0, 0];
+  joint = rgb(getComputedStyle(root).getPropertyValue('--joint').trim() || '#e6e8f2');
+  return [r.right, H - r.bottom, r.width / Math.max(1, Math.round(r.width / (r.height * 4 / 9))), r.height].map(v => v * pd);
 }
 // where the stored word sits in the preview pane: middle x, middle y (up), width, height
 function tilePlace() {
@@ -1046,7 +1063,7 @@ function paintPage(now) {                  // everything under the glass, kept i
   const bg = P.bg.fbOn ? feedback('bg', bgOut, P.bg) : bgOut;
   draw('txt', txtOut, { ...place, uSrc: tile, uDisp: bg, uMap: tilePlace() }, part);
   const txt = P.txt.fbOn ? feedback('txt', txtOut, P.txt) : txtOut;
-  draw('combine', page, { uBg: bg, uTxt: txt, uField: fbo.field || bg, uPane: pane }, part);
+  draw('combine', page, { uBg: bg, uTxt: txt, uField: fbo.field || bg, uPane: pane, uWall: wall, uJoint: [...joint, Math.max(1, pd)] }, part);
   whole = false;
 }
 

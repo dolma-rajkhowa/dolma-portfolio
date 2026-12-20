@@ -3,277 +3,321 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>dolma | portfolio</title>
-  
-  <link rel="preload" as="image" href="assets/noise1.jpg">
-
-  <style>
-    @font-face { font-family: 'Orbit'; src: url('assets/font_orbit.ttf') format('truetype'); font-display: swap; }
-    @font-face { font-family: 'Pixlefy'; src: url('assets/font_pixlefy.ttf') format('truetype'); font-display: swap; }
-    
-    :root { 
-      --bg: #000000; 
-      --ink: #ffffff; 
-      --body: 'Orbit', sans-serif; 
-      --pixel: 'Pixlefy', monospace; 
-    }
-    
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    
-    html, body { 
-      background-color: var(--bg);
-      background-image: url('assets/noise1.jpg'); 
-      background-size: cover;
-      background-attachment: fixed;
-      color: var(--ink); 
-      font-family: var(--body); 
-      line-height: 1; 
-      width: 100%; 
-      overflow-x: hidden; 
-    }
-    
-    h1, h2, h3, p, a { margin: 0; padding: 0; }
-    
-    nav { width: 100%; background: transparent; display: flex; font-family: var(--pixel); border-bottom: 1px solid var(--ink); z-index: 1000; }
-    nav a { color: var(--ink); text-decoration: none; font-size: 1.2rem; text-transform: lowercase; width: 100%; text-align: center; padding: 5px 0; }
-    
-    section { width: 100%; border-bottom: 1px solid var(--ink); }
-    h2 { font-family: var(--pixel); color: var(--ink); text-transform: uppercase; text-align: left; font-size: 2rem; border-bottom: 1px solid var(--ink); padding: 5px; background: transparent; }
-    
-    .description-scroll { 
-      background: rgba(0, 0, 0, 0.5); 
-      font-size: 1.15rem; 
-      line-height: 1.4; 
-      padding: 10px;
-      margin-bottom: 2rem; 
-    }
-    
-    .hero-asset { width: 100%; display: block; position: relative; }
-    .masonry { column-count: 2; column-gap: 0; }
-    .masonry-item { break-inside: avoid; position: relative; display: block; width: 100%; }
-    .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-    
-    img, video { width: 100%; height: auto; display: block; }
-
-    .aqi-container { position: relative; display: block; width: 100%; }
-    .item-label { 
-      position: absolute; bottom: 0; left: 0; right: 0; 
-      background: rgba(0, 0, 0, 0.8); color: var(--ink); 
-      font-family: var(--pixel); font-size: 1rem; 
-      text-transform: uppercase; text-align: center;
-      padding: 5px 0; border-top: 1px solid var(--ink); 
-    }
-
-    .arcade-btn-container { text-align: center; margin: 4rem 0 3rem 0; }
-    .arcade-btn {
-      display: inline-block;
-      font-family: var(--pixel);
-      color: #000000;
-      background: var(--ink);
-      border: 4px solid var(--ink);
-      padding: 15px 40px;
-      text-decoration: none;
-      text-transform: uppercase;
-      font-size: 1.5rem;
-      box-shadow: 8px 8px 0px rgba(255,255,255,0.3);
-      transition: all 0.1s ease;
-    }
-    .arcade-btn:hover {
-      transform: translate(4px, 4px);
-      box-shadow: 4px 4px 0px rgba(255,255,255,0.3);
-      background: #dddddd;
-    }
-
-    @media (max-width: 768px) { .masonry { column-count: 1; } .grid-2col { grid-template-columns: 1fr; } }
-    
-    footer { text-align: center; font-family: var(--pixel); font-size: 1rem; border-top: 1px solid var(--ink); padding: 20px; background: transparent; line-height: 1.5; }
-  </style>
+  <title>dolma rajkhowa | portfolio</title>
+  <meta name="description" content="TouchDesigner visuals, concept decks, data visuals, social media assets and textures by Dolma Rajkhowa (Vodra), Mumbai.">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="dolma rajkhowa | portfolio">
+  <meta property="og:description" content="touchdesigner visuals, decks, textures. touch the glass.">
+  <meta property="og:url" content="https://dolma-rajkhowa.github.io/dolma-portfolio/portfolio.html">
+  <meta property="og:image" content="https://dolma-rajkhowa.github.io/dolma-portfolio/assets/hello-share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/hello-icon.png">
+  <link rel="preload" as="font" type="font/woff2" href="assets/font_orbit_latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/font_pixlefy_latin.woff2" crossorigin>
+  <link rel="preload" as="image" href="assets/tiles-first.webp">
+  <link rel="stylesheet" href="assets/gallery.css">
 </head>
 <body>
 
-  <nav>
-    <a href="index.html">home</a>
-    <a href="portfolio.html">portfolio</a>
-    <a href="resume.html">résumé</a>
-  </nav>
+  <!--
+    HOW THE WALL WORKS
+    The wall is 16 tiles wide. Rows are counted in half tiles. Every work says where it hangs:
+      at    the tile it starts at, from the left (1 to 16)
+      wide  how many tiles wide
+      row   the row it starts at
+      tall  how many half tiles tall        (16:9 = 8 wide, 4 tall. square = 8 wide, 7 tall. 9:16 = 5 wide, 8 tall. 2:3 = 6 wide, 8 tall)
+      m     its width on a phone, where the wall is 4 tiles wide
 
-  <section id="alienkind">
-    <h2>Alienkind: Concept Deck</h2>
-    <div class="description-scroll">
-      <p>concept exploration for alienkind, driven by a fascination with the brand’s existing creative direction and its alien-invasion lore. the project imagined a progression into an “initiation of contact” phase, shifting the focus from external extraterrestrial tropes to internal biological processes. reframed the juice not as an imposition of distant alien biology, but as an integrated system interacting with the human processor. developed a “leaked research file” narrative format where marketing assets function as simulated bio-scopic data logs, allowing communication to move from spectacle to documented transformation. introduced the idea of the “biogen”, positioning the consumer as a human + alien synthesis, turning consumption into a speculative upgrade. storyline direction drew structural cues from Cyberpunk: Edgerunners while removing its dystopian fatalism to create a cleaner, optimistic techno-biological system, a happier independance day.</p>
-    </div>
-    
-    <div class="hero-asset">
-      <video src="assets/alk_logo.mp4" preload="metadata" muted playsinline loop></video>
-    </div>
-    
-    <div class="grid-2col">
-      <video src="assets/alk_ascii.mp4" preload="metadata" muted playsinline loop></video>
-      <img src="assets/alk_d1.jpg" alt="Title Slide">
-      <img src="assets/alk_d5.jpg" alt="Slide 5">
-      <img src="assets/alk_d6.jpg" alt="Slide 6">
-      <img src="assets/alk_d7.jpg" alt="Slide 7">
-      <img src="assets/alk_d8.jpg" alt="Slide 8">
-    </div>
-  </section>
+    To change a work: swap the small file (assets/wall/...) and the full file (the href, opens on a tap).
+    class "free" = keep the picture's own shape instead of filling its place.
+  -->
 
-  <section id="aqi-visualizer">
-    <h2>AQI Visualiser</h2>
-    <div class="description-scroll">
-      <p>This is a real-time environmental visualizer. It pulls live air quality data with the help of a free aqi api and uses those numbers to drive the visuals. When the air is safe, the system shifts to green. As the air quality drops, it transitions to blue (moderate) and then red (hazardous). It's a way to see invisible environmental data as something physical and immediate.</p>
-    </div>
-    <div class="grid-2col">
-      <div class="aqi-container">
-        <video src="assets/aqi_base_mosh.mp4" preload="metadata" muted playsinline loop></video>
-        <div class="item-label">Base Mosh</div>
+  <header class="top">
+    <a class="name" href="index.html">dolma rajkhowa</a>
+    <nav class="tabs" aria-label="pages">
+      <a class="glass tab" data-tint="ice" data-seed="31" href="index.html"><span>home</span></a>
+      <a class="glass tab" data-tint="blue" data-seed="5" href="portfolio.html" aria-current="page"><span>portfolio</span></a>
+      <a class="glass tab" data-tint="lilac" data-seed="23" href="resume.html"><span>résumé</span></a>
+    </nav>
+  </header>
+
+  <main class="wall">
+    <h1 class="sr-only">portfolio</h1>
+
+    <!-- one glass door for every room -->
+    <nav class="rooms" aria-label="rooms">
+      <a class="glass" data-tint="pink" data-rows="2" data-living data-seed="4" style="--wide:4" href="#alienkind"><span>alienkind</span></a>
+      <a class="glass" data-tint="ice" data-rows="2" data-living data-seed="15" style="--wide:5" href="#aqi-visualizer"><span>aqi visualiser</span></a>
+      <a class="glass" data-tint="blue" data-rows="2" data-living data-seed="26" style="--wide:7" href="#td-sketches"><span>touchdesigner visuals</span></a>
+      <a class="glass" data-tint="violet" data-rows="2" data-living data-seed="37" style="--wide:3" href="#decks"><span>decks</span></a>
+      <a class="glass" data-tint="lilac" data-rows="2" data-living data-seed="48" style="--wide:5" href="#socials"><span>social media assets</span></a>
+      <a class="glass" data-tint="night" data-rows="2" data-living data-seed="59" style="--wide:3" href="#textures"><span>textures</span></a>
+      <a class="glass" data-tint="clear" data-rows="2" data-living data-seed="70" style="--wide:5" href="#misc"><span>explorations &amp; misc</span></a>
+    </nav>
+
+    <section class="room" id="alienkind" data-tint="pink">
+      <div class="room-head">
+        <h2>Alienkind: Concept Deck</h2>
+        <p>concept exploration for alienkind, driven by a fascination with the brand’s existing creative direction and its alien-invasion lore. the project imagined a progression into an “initiation of contact” phase, shifting the focus from external extraterrestrial tropes to internal biological processes. reframed the juice not as an imposition of distant alien biology, but as an integrated system interacting with the human processor. developed a “leaked research file” narrative format where marketing assets function as simulated bio-scopic data logs, allowing communication to move from spectacle to documented transformation. introduced the idea of the “biogen”, positioning the consumer as a human + alien synthesis, turning consumption into a speculative upgrade. storyline direction drew structural cues from Cyberpunk: Edgerunners while removing its dystopian fatalism to create a cleaner, optimistic techno-biological system, a happier independance day.</p>
       </div>
-      <div class="aqi-container">
-        <video src="assets/aqi_green.mp4" preload="metadata" muted playsinline loop></video>
-        <div class="item-label">Safe (Green)</div>
+      <div class="hang">
+        <figure class="work" style="--at:1; --wide:12; --row:1; --tall:6; --m:4">
+          <a href="assets/alk_logo.mp4"><video src="assets/wall/alk_logo.mp4" poster="assets/wall/alk_logo.webp" width="1440" height="810" preload="none" muted loop playsinline aria-label="The word alienkind over a glowing magenta eye, built from small dots on black"></video></a>
+        </figure>
+        <figure class="work" style="--at:13; --wide:4; --row:1; --tall:6; --m:4">
+          <a href="assets/alk_ascii.mp4"><video src="assets/wall/alk_ascii.mp4" poster="assets/wall/alk_ascii.webp" width="614" height="1040" preload="none" muted loop playsinline aria-label="A cafe counter redrawn live as blue outlines and white characters"></video></a>
+        </figure>
+        <figure class="work" style="--at:1; --wide:8; --row:7; --tall:4; --m:4">
+          <a href="assets/alk_d5.jpg"><img src="assets/wall/alk_d5.webp" width="1500" height="844" loading="lazy" alt="Slide: the narrative"></a>
+        </figure>
+        <figure class="work" style="--at:9; --wide:8; --row:7; --tall:4; --m:4">
+          <a href="assets/alk_d6.jpg"><img src="assets/wall/alk_d6.webp" width="1500" height="844" loading="lazy" alt="Slide: visual language, the symbiotic texture"></a>
+        </figure>
+        <figure class="work" style="--at:1; --wide:8; --row:11; --tall:4; --m:4">
+          <a href="assets/alk_d7.jpg"><img src="assets/wall/alk_d7.webp" width="1500" height="844" loading="lazy" alt="Slide: the operations"></a>
+        </figure>
+        <figure class="work" style="--at:9; --wide:4; --row:11; --tall:2; --m:2">
+          <a href="assets/alk_d1.jpg"><img src="assets/wall/alk_d1.webp" width="1500" height="844" loading="lazy" alt="Title slide: concept deck, alienkind"></a>
+        </figure>
+        <figure class="work" style="--at:13; --wide:4; --row:11; --tall:2; --m:2">
+          <a href="assets/alk_d8.jpg"><img src="assets/wall/alk_d8.webp" width="1500" height="844" loading="lazy" alt="Slide: initiate contact, in black, white and melting green"></a>
+        </figure>
       </div>
-      <div class="aqi-container">
-        <video src="assets/aqi_blue.mp4" preload="metadata" muted playsinline loop></video>
-        <div class="item-label">Moderate (Blue)</div>
+    </section>
+
+    <section class="room" id="aqi-visualizer" data-tint="ice">
+      <div class="room-head">
+        <h2>AQI Visualiser</h2>
+        <p>This is a real-time environmental visualizer. It pulls live air quality data with the help of a free aqi api and uses those numbers to drive the visuals. When the air is safe, the system shifts to green. As the air quality drops, it transitions to blue (moderate) and then red (hazardous). It's a way to see invisible environmental data as something physical and immediate.</p>
       </div>
-      <div class="aqi-container">
-        <video src="assets/aqi_red.mp4" preload="metadata" muted playsinline loop></video>
-        <div class="item-label">Hazardous (Red)</div>
+      <div class="hang">
+        <figure class="work" style="--at:1; --wide:8; --row:1; --tall:7; --m:4">
+          <a href="assets/aqi_base_mosh.mp4"><video src="assets/wall/aqi_base_mosh.mp4" poster="assets/wall/aqi_base_mosh.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Blocks of green, yellow and red sliding over each other"></video></a>
+          <figcaption>Base Mosh</figcaption>
+        </figure>
+        <figure class="work" style="--at:9; --wide:8; --row:1; --tall:7; --m:4">
+          <a href="assets/aqi_green.mp4"><video src="assets/wall/aqi_green.mp4" poster="assets/wall/aqi_green.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Green visual with live air data for Bangalore"></video></a>
+          <figcaption>Safe (Green)</figcaption>
+        </figure>
+        <figure class="work" style="--at:1; --wide:8; --row:8; --tall:7; --m:4">
+          <a href="assets/aqi_blue.mp4"><video src="assets/wall/aqi_blue.mp4" poster="assets/wall/aqi_blue.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Blue visual with live air data for Mumbai"></video></a>
+          <figcaption>Moderate (Blue)</figcaption>
+        </figure>
+        <figure class="work" style="--at:9; --wide:8; --row:8; --tall:7; --m:4">
+          <a href="assets/aqi_red.mp4"><video src="assets/wall/aqi_red.mp4" poster="assets/wall/aqi_red.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Red visual with live air data for Delhi"></video></a>
+          <figcaption>Hazardous (Red)</figcaption>
+        </figure>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="td-sketches">
-    <h2>TouchDesigner Visuals</h2>
-    
-    <div class="masonry">
-      <div class="masonry-item"><video src="assets/lobby_pixelsorting.mp4" preload="metadata" muted playsinline loop></video></div>
-      <div class="masonry-item"><video src="assets/man_pixelsorting.mp4" preload="metadata" muted playsinline loop></video></div>
-      <div class="masonry-item"><video src="assets/pixel_mash_ugc.mp4" preload="metadata" muted playsinline loop></video></div>
-      <div class="masonry-item"><video src="assets/colourberry_pixelsorting.mp4" preload="metadata" muted playsinline loop></video></div>
-      <div class="masonry-item"><img src="assets/image_pixel_melt.jpg" alt="Pixel Melt"></div>
-      <div class="masonry-item"><img src="assets/pixel resort ss.jpg" alt="Pixel Resort"></div>
-      
-      <div class="masonry-item"><video src="assets/400_glitters.mp4" preload="metadata" muted playsinline loop></video></div>
-      <div class="masonry-item"><video src="assets/fry.mp4" preload="metadata" muted playsinline loop></video></div>
-      <div class="masonry-item"><img src="assets/green_blobs.jpg" alt="Green Blobs"></div>
-      <div class="masonry-item"><video src="assets/hand_tracking.mp4.mp4" preload="metadata" muted playsinline loop></video></div>
-      <div class="masonry-item"><video src="assets/hazel_eyes.mp4" preload="metadata" muted playsinline loop></video></div>
-      <div class="masonry-item"><video src="assets/stair_ex.mp4" preload="metadata" muted playsinline loop></video></div>
-      <div class="masonry-item"><video src="assets/starwberry.mp4" preload="metadata" muted playsinline loop></video></div>
-      <div class="masonry-item"><video src="assets/whirlpool.mp4" preload="metadata" muted playsinline loop></video></div>
-    </div>
+    <section class="room" id="td-sketches" data-tint="blue">
+      <div class="room-head">
+        <h2>TouchDesigner Visuals</h2>
+      </div>
+      <div class="hang">
+        <figure class="work" style="--at:1; --wide:6; --row:1; --tall:8; --m:2">
+          <a href="assets/lobby_pixelsorting.mp4"><video src="assets/wall/lobby_pixelsorting.mp4" poster="assets/wall/lobby_pixelsorting.webp" width="652" height="982" preload="none" muted loop playsinline aria-label="A white lobby door dissolving into sorted black pixels"></video></a>
+        </figure>
+        <figure class="work" style="--at:7; --wide:7; --row:1; --tall:8; --m:2">
+          <a href="assets/man_pixelsorting.mp4"><video src="assets/wall/man_pixelsorting.mp4" poster="assets/wall/man_pixelsorting.webp" width="702" height="910" preload="none" muted loop playsinline aria-label="A man in a suit by a bright window, sorted into hard black and white"></video></a>
+        </figure>
+        <div class="glass tiles" data-rows="8" data-seed="43" style="--at:14; --wide:3; --row:1; --tall:8" aria-hidden="true"></div>
+        <figure class="work" style="--at:1; --wide:4; --row:9; --tall:8; --m:2">
+          <a href="assets/pixel_mash_ugc.mp4"><video src="assets/wall/pixel_mash_ugc.mp4" poster="assets/wall/pixel_mash_ugc.webp" width="528" height="1208" preload="none" muted loop playsinline aria-label="Phone footage smeared into pink and silver stripes"></video></a>
+        </figure>
+        <figure class="work" style="--at:5; --wide:5; --row:9; --tall:8; --m:2">
+          <a href="assets/colourberry_pixelsorting.mp4"><video src="assets/wall/colourberry_pixelsorting.mp4" poster="assets/wall/colourberry_pixelsorting.webp" width="600" height="1064" preload="none" muted loop playsinline aria-label="A green berry cluster dissolving on black"></video></a>
+        </figure>
+        <figure class="work" style="--at:10; --wide:6; --row:9; --tall:8; --m:4">
+          <a href="assets/pixel_resort_ss_full.jpg"><img src="assets/wall/pixel_resort_ss.webp" width="853" height="1280" loading="lazy" alt="Black and white pixel sorted doorway"></a>
+        </figure>
+        <div class="glass tiles" data-rows="8" data-seed="57" style="--at:16; --wide:1; --row:9; --tall:8" aria-hidden="true"></div>
+        <figure class="work" style="--at:1; --wide:10; --row:17; --tall:6; --m:4">
+          <a href="assets/image_pixel_melt.jpg"><img src="assets/wall/image_pixel_melt.webp" width="1500" height="1004" loading="lazy" alt="A seated man in white, melting into black and white strokes"></a>
+        </figure>
+        <figure class="work" style="--at:11; --wide:6; --row:17; --tall:6; --m:4">
+          <a href="assets/hand_tracking.mp4.mp4"><video src="assets/wall/hand_tracking.mp4" poster="assets/wall/hand_tracking.webp" width="746" height="858" preload="none" muted loop playsinline aria-label="Two hands holding phones, tracked to control a red cloud of points"></video></a>
+        </figure>
+        <figure class="work" style="--at:1; --wide:16; --row:23; --tall:8; --m:4">
+          <a href="assets/400_glitters.mp4"><video src="assets/wall/400_glitters.mp4" poster="assets/wall/400_glitters.webp" width="1604" height="858" preload="none" muted loop playsinline aria-label="A city skyline made of pink glitter"></video></a>
+        </figure>
+        <figure class="work" style="--at:1; --wide:8; --row:31; --tall:7; --m:4">
+          <a href="assets/fry.mp4"><video src="assets/wall/fry.mp4" poster="assets/wall/fry.webp" width="806" height="794" preload="none" muted loop playsinline aria-label="A desktop window pulled apart into streaks"></video></a>
+        </figure>
+        <figure class="work" style="--at:9; --wide:8; --row:31; --tall:4; --m:4">
+          <a href="assets/god_particle_linetracking.mp4" data-sound><video src="assets/wall/god_particle_linetracking.mp4" poster="assets/wall/god_particle_linetracking.webp" width="1066" height="600" preload="none" muted loop playsinline aria-label="A portrait traced in glowing contour lines, inside TouchDesigner"></video></a>
+        </figure>
+        <figure class="work" style="--at:9; --wide:6; --row:35; --tall:3; --m:4">
+          <a href="assets/hazel_eyes.mp4"><video src="assets/wall/hazel_eyes.mp4" poster="assets/wall/hazel_eyes.webp" width="1066" height="600" preload="none" muted loop playsinline aria-label="A ring of blue particles with pink sparks"></video></a>
+        </figure>
+        <figure class="work" style="--at:1; --wide:5; --row:38; --tall:8; --m:2">
+          <a href="assets/turtle_chrome.mp4"><video src="assets/wall/turtle_chrome.mp4" poster="assets/wall/turtle_chrome.webp" width="600" height="1066" preload="none" muted loop playsinline aria-label="Green and red points drifting like a shell"></video></a>
+        </figure>
+        <figure class="work" style="--at:6; --wide:6; --row:38; --tall:8; --m:2">
+          <a href="assets/green_blobs_full.jpg"><img src="assets/wall/green_blobs.webp" width="854" height="1280" loading="lazy" alt="Acid green and yellow blobs on black"></a>
+        </figure>
+        <figure class="work" style="--at:12; --wide:5; --row:38; --tall:8; --m:4">
+          <a href="assets/stair_ex.mp4"><video src="assets/wall/stair_ex.mp4" poster="assets/wall/stair_ex.webp" width="600" height="1066" preload="none" muted loop playsinline aria-label="A staircase exploding in yellow, red and green"></video></a>
+        </figure>
+        <figure class="work" style="--at:1; --wide:8; --row:46; --tall:7; --m:4">
+          <a href="assets/starwberry.mp4"><video src="assets/wall/starwberry.mp4" poster="assets/wall/starwberry.webp" width="810" height="790" preload="none" muted loop playsinline aria-label="A pink strawberry drawn in dots on black"></video></a>
+        </figure>
+        <figure class="work" style="--at:9; --wide:8; --row:46; --tall:7; --m:4">
+          <a href="assets/whirlpool.mp4"><video src="assets/wall/whirlpool.mp4" poster="assets/wall/whirlpool.webp" width="802" height="798" preload="none" muted loop playsinline aria-label="A slow red and violet whirlpool of short strokes"></video></a>
+        </figure>
+        <figure class="work" style="--at:1; --wide:16; --row:53; --tall:8; --m:4">
+          <a href="assets/line_build.mp4"><video src="assets/wall/line_build.mp4" poster="assets/wall/line_build.webp" width="1440" height="810" preload="none" muted loop playsinline aria-label="Thousands of white lines building a torn sheet on black"></video></a>
+        </figure>
+      </div>
+    </section>
 
-    <div class="hero-asset">
-      <video src="assets/god_particle_linetracking.mp4" preload="metadata" muted playsinline loop></video>
-    </div>
-    <div class="hero-asset">
-      <video src="assets/line_build.mp4" preload="metadata" muted playsinline loop></video>
-    </div>
-    <div class="hero-asset">
-      <video src="assets/turtle_chrome.mp4" preload="metadata" muted playsinline loop></video>
-    </div>
-  </section>
+    <section class="room" id="decks" data-tint="violet">
+      <div class="room-head">
+        <h2>Decks</h2>
+      </div>
+      <div class="hang">
+        <figure class="work" style="--at:1; --wide:8; --row:1; --tall:4; --m:4">
+          <a href="assets/pitch_deck_1_cover.jpg"><img src="assets/wall/pitch_deck_1_cover.webp" width="1500" height="844" loading="lazy" alt="Deck cover: Crab Culture x All About Music, cultural meetups"></a>
+        </figure>
+        <figure class="work" style="--at:9; --wide:4; --row:1; --tall:2; --m:2">
+          <a href="assets/pitch_deck_1_slider_b.jpg"><img src="assets/wall/pitch_deck_1_slider_b.webp" width="1500" height="844" loading="lazy" alt="Deck slide: concept"></a>
+        </figure>
+        <figure class="work" style="--at:9; --wide:4; --row:3; --tall:2; --m:2">
+          <a href="assets/pitch_deck_1_slider_c.jpg"><img src="assets/wall/pitch_deck_1_slider_c.webp" width="1500" height="844" loading="lazy" alt="Deck slide: guest speakers"></a>
+        </figure>
+        <figure class="work" style="--at:9; --wide:8; --row:5; --tall:4; --m:4">
+          <a href="assets/br_deck_1_cover.jpg"><img src="assets/wall/br_deck_1_cover.webp" width="1500" height="845" loading="lazy" alt="Deck cover: KScope 2025 brand deck"></a>
+        </figure>
+        <figure class="work" style="--at:5; --wide:4; --row:5; --tall:2; --m:2">
+          <a href="assets/br_deck_1_slider_b.jpg"><img src="assets/wall/br_deck_1_slider_b.webp" width="1500" height="845" loading="lazy" alt="Deck slide: core colours"></a>
+        </figure>
+        <figure class="work" style="--at:5; --wide:4; --row:7; --tall:2; --m:2">
+          <a href="assets/br_deck_1_slider_c.jpg"><img src="assets/wall/br_deck_1_slider_c.webp" width="1500" height="845" loading="lazy" alt="Deck slide: accent colours"></a>
+        </figure>
+        <figure class="work" style="--at:1; --wide:8; --row:9; --tall:4; --m:4">
+          <a href="assets/br_deck_2_cover.jpg"><img src="assets/wall/br_deck_2_cover.webp" width="1500" height="844" loading="lazy" alt="Deck cover: Kaleidoscope 2025, modern renaissance"></a>
+        </figure>
+        <figure class="work free" style="--at:9; --wide:3; --row:9; --tall:5; --m:2">
+          <a href="assets/br_deck_2_slider_b.png"><img src="assets/wall/br_deck_2_slider_b.webp" width="1080" height="1920" loading="lazy" alt="Deck slide: proposed colour palette"></a>
+        </figure>
+        <figure class="work free" style="--at:12; --wide:3; --row:9; --tall:5; --m:2">
+          <a href="assets/br_deck_2_slider_c.png"><img src="assets/wall/br_deck_2_slider_c.webp" width="1080" height="1920" loading="lazy" alt="Deck slide: proposed fonts"></a>
+        </figure>
+      </div>
+    </section>
 
-  <section id="decks">
-    <h2>Decks</h2>
-    
-    <div class="hero-asset"><img src="assets/pitch_deck_1_cover.jpg"></div>
-    <div class="grid-2col">
-      <img src="assets/pitch_deck_1_slider_b.jpg">
-      <img src="assets/pitch_deck_1_slider_c.jpg">
-    </div>
+    <section class="room" id="socials" data-tint="lilac">
+      <div class="room-head">
+        <h2>Social Media Assets</h2>
+      </div>
+      <div class="hang">
+        <figure class="work free" style="--at:1; --wide:5; --row:1; --tall:5; --m:2">
+          <a href="assets/sm_carousel_1_cover.jpg"><img src="assets/wall/sm_carousel_1_cover.webp" width="1080" height="1080" loading="lazy" alt="Pink carousel cover: why kaleido, call for brands"></a>
+        </figure>
+        <figure class="work free" style="--at:6; --wide:5; --row:1; --tall:5; --m:2">
+          <a href="assets/sm_carousel_1_slider_b.jpg"><img src="assets/wall/sm_carousel_1_slider_b.webp" width="1080" height="1080" loading="lazy" alt="Carousel slide: the metrics"></a>
+        </figure>
+        <figure class="work free" style="--at:12; --wide:5; --row:1; --tall:5; --m:4">
+          <a href="assets/sm_static_1.jpg"><img src="assets/wall/sm_static_1.webp" width="1100" height="1099" loading="lazy" alt="Green collage post: something big is coming up, stay connected"></a>
+        </figure>
+        <figure class="work free" style="--at:1; --wide:5; --row:6; --tall:6; --m:2">
+          <a href="assets/sm_carousel_2_cover.jpg"><img src="assets/wall/sm_carousel_2_cover.webp" width="1080" height="1350" loading="lazy" alt="Carousel cover: nooks of kaleidoscope, a dark arched corridor"></a>
+        </figure>
+        <figure class="work free" style="--at:6; --wide:5; --row:6; --tall:6; --m:2">
+          <a href="assets/sm_carousel_2_slider_b.png"><img src="assets/wall/sm_carousel_2_slider_b.webp" width="1100" height="1375" loading="lazy" alt="Carousel slide: canteen, with a drawn blue cat"></a>
+        </figure>
+        <figure class="work free" style="--at:11; --wide:5; --row:6; --tall:6; --m:4">
+          <a href="assets/sm_carousel_2_slider_c.png"><img src="assets/wall/sm_carousel_2_slider_c.webp" width="1080" height="1350" loading="lazy" alt="Carousel slide: an empty hall, with a drawn blue cat"></a>
+        </figure>
+        <figure class="work free" style="--at:1; --wide:3; --row:12; --tall:5; --m:2">
+          <a href="assets/sm_static_4_poster.png"><img src="assets/wall/sm_static_4_poster.webp" width="1080" height="1920" loading="lazy" alt="Poster: Kaleidoscope 24 presents hall of fame"></a>
+        </figure>
+        <figure class="work free" style="--at:4; --wide:4; --row:12; --tall:5; --m:2">
+          <a href="assets/sm_static_3.jpg"><img src="assets/wall/sm_static_3.webp" width="740" height="1041" loading="lazy" alt="Poster: Kaleidoscope confessions, cut out eyes"></a>
+        </figure>
+        <figure class="work free" style="--at:8; --wide:5; --row:12; --tall:5; --m:4">
+          <a href="assets/sm_static_5_poster.jpg"><img src="assets/wall/sm_static_5_poster.webp" width="1080" height="1080" loading="lazy" alt="Poster: forgive and forget, a trial show"></a>
+        </figure>
+        <figure class="work free" style="--at:13; --wide:4; --row:12; --tall:3; --m:4">
+          <a href="assets/sm_static_2.jpg"><img src="assets/wall/sm_static_2.webp" width="599" height="464" loading="lazy" alt="Post for ConnectFor with a row of suits"></a>
+        </figure>
+      </div>
+    </section>
 
-    <div class="hero-asset"><img src="assets/br_deck_1_cover.jpg"></div>
-    <div class="grid-2col">
-      <img src="assets/br_deck_1_slider_b.jpg">
-      <img src="assets/br_deck_1_slider_c.jpg">
-    </div>
+    <section class="room" id="textures" data-tint="night">
+      <div class="room-head">
+        <h2>Textures</h2>
+      </div>
+      <div class="hang">
+        <figure class="work free" style="--at:1; --wide:4; --row:1; --tall:7; --m:4">
+          <a href="assets/texture_bg_1.jpg"><img src="assets/wall/texture_bg_1.webp" width="1080" height="1920" loading="lazy" alt="Woven waves in indigo and gold"></a>
+        </figure>
+        <figure class="work free" style="--at:5; --wide:5; --row:1; --tall:7; --m:2">
+          <a href="assets/texture_bg_2.jpg"><img src="assets/wall/texture_bg_2.webp" width="1100" height="1556" loading="lazy" alt="Mirrored black and white noise figures"></a>
+        </figure>
+        <figure class="work free" style="--at:10; --wide:5; --row:1; --tall:7; --m:2">
+          <a href="assets/texture_bg_3.jpg"><img src="assets/wall/texture_bg_3.webp" width="1100" height="1556" loading="lazy" alt="Mirrored grain in dark blue and silver"></a>
+        </figure>
+        <div class="glass tiles" data-rows="6" data-seed="46" style="--at:15; --wide:2; --row:1; --tall:6" aria-hidden="true"></div>
+      </div>
+    </section>
 
-    <div class="hero-asset"><img src="assets/br_deck_2_cover.jpg"></div>
-    <div class="grid-2col">
-      <img src="assets/br_deck_2_slider_b.png">
-      <img src="assets/br_deck_2_slider_c.png">
-    </div>
-  </section>
+    <section class="room" id="misc" data-tint="clear">
+      <div class="room-head">
+        <h2>Explorations &amp; Misc</h2>
+      </div>
+      <div class="hang">
+        <figure class="work" style="--at:1; --wide:5; --row:1; --tall:7; --m:2">
+          <a href="assets/wip_1.mp4" data-sound><video src="assets/wall/wip_1.mp4" poster="assets/wall/wip_1.webp" width="650" height="988" preload="none" muted loop playsinline aria-label="Mirrored architecture in acid green"></video></a>
+        </figure>
+        <figure class="work" style="--at:6; --wide:6; --row:1; --tall:7; --m:2">
+          <a href="assets/wip_2.mp4" data-sound><video src="assets/wall/wip_2.mp4" poster="assets/wall/wip_2.webp" width="694" height="922" preload="none" muted loop playsinline aria-label="Mirrored towers in red, violet and green"></video></a>
+        </figure>
+        <figure class="work" style="--at:12; --wide:5; --row:1; --tall:7; --m:4">
+          <a href="assets/wip_3.mp4" data-sound><video src="assets/wall/wip_3.mp4" poster="assets/wall/wip_3.webp" width="648" height="990" preload="none" muted loop playsinline aria-label="A slow rainbow eye, marked work in progress"></video></a>
+        </figure>
+        <figure class="work" style="--at:1; --wide:5; --row:8; --tall:8; --m:2">
+          <a href="assets/br_reel_1.mp4" data-sound><video src="assets/wall/br_reel_1.mp4" poster="assets/wall/br_reel_1.webp" width="600" height="1066" preload="none" muted loop playsinline aria-label="Reel: KScope is back, mark your calendars"></video></a>
+        </figure>
+        <figure class="work" style="--at:6; --wide:5; --row:8; --tall:8; --m:2">
+          <a href="assets/br_reel_2.mp4" data-sound><video src="assets/wall/br_reel_2.mp4" poster="assets/wall/br_reel_2.webp" width="600" height="1066" preload="none" muted loop playsinline aria-label="Reel: the countdown begins, on an old television"></video></a>
+        </figure>
+        <figure class="work" style="--at:11; --wide:6; --row:8; --tall:4; --m:4">
+          <a href="assets/wip_static_1.jpg"><img src="assets/wall/wip_static_1.webp" width="1500" height="1125" loading="lazy" alt="A leopard drawn in heat map colours"></a>
+        </figure>
+        <figure class="work free" style="--at:11; --wide:3; --row:12; --tall:3; --m:2">
+          <a href="assets/br_logo_1_a.png"><img src="assets/wall/br_logo_1_a.webp" width="500" height="500" loading="lazy" alt="Kaleidoscope logo, option 2"></a>
+        </figure>
+        <figure class="work free" style="--at:14; --wide:3; --row:12; --tall:3; --m:2">
+          <a href="assets/br_logo_1_b.png"><img src="assets/wall/br_logo_1_b.webp" width="500" height="500" loading="lazy" alt="Kaleidoscope logo in a frame"></a>
+        </figure>
+        <figure class="work free" style="--at:1; --wide:5; --row:16; --tall:5; --m:2">
+          <a href="assets/wip_songcover.png"><img src="assets/wall/wip_songcover.webp" width="1080" height="1080" loading="lazy" alt="Song cover: the brain rot song"></a>
+        </figure>
+        <figure class="work free" style="--at:6; --wide:4; --row:16; --tall:5; --m:2">
+          <a href="assets/wip_mascots.png"><img src="assets/wall/wip_mascots.webp" width="1080" height="1350" loading="lazy" alt="A many armed mascot with a megaphone on pink"></a>
+        </figure>
+        <figure class="work free" style="--at:10; --wide:3; --row:16; --tall:6; --m:2">
+          <a href="assets/visualinspo_1.png"><img src="assets/wall/visualinspo_1.webp" width="1100" height="2385" loading="lazy" alt="A mirrored apartment tower in black and white"></a>
+        </figure>
+        <figure class="work free" style="--at:13; --wide:3; --row:16; --tall:6; --m:2">
+          <a href="assets/visualinspo_2.png"><img src="assets/wall/visualinspo_2.webp" width="1100" height="2385" loading="lazy" alt="A mirrored tower block in sepia"></a>
+        </figure>
+      </div>
+    </section>
 
-  <section id="socials">
-    <h2>Social Media Assets</h2>
-    
-    <div class="hero-asset"><img src="assets/sm_carousel_1_cover.jpg"></div>
-    <div class="grid-2col">
-      <img src="assets/sm_carousel_1_slider_b.jpg">
-    </div>
+    <footer class="foot">
+      <p>dolma rajkhowa<br>
+        <a href="mailto:dolmarajkhowa@gmail.com">dolmarajkhowa@gmail.com</a> | <a href="tel:+918368118218">8368118218</a></p>
+      <nav class="doors" aria-label="where to go next">
+        <a class="glass door" data-tint="lilac" data-rows="2" data-living data-seed="23" style="--wide:5" href="resume.html"><span>résumé</span></a>
+        <a class="glass door" data-tint="ice" data-rows="2" data-living data-seed="31" style="--wide:7" href="index.html"><span>return to home</span></a>
+      </nav>
+    </footer>
+  </main>
 
-    <div class="hero-asset"><img src="assets/sm_carousel_2_cover.jpg"></div>
-    <div class="grid-2col">
-      <img src="assets/sm_carousel_2_slider_b.png">
-      <img src="assets/sm_carousel_2_slider_c.png">
-    </div>
-
-    <div class="grid-2col" style="margin-top: 0;">
-      <img src="assets/sm_static_1.jpg">
-      <img src="assets/sm_static_2.jpg">
-      <img src="assets/sm_static_3.jpg">
-      <img src="assets/sm_static_4_poster.png">
-      <img src="assets/sm_static_5_poster.jpg">
-    </div>
-  </section>
-
-  <section id="textures">
-    <h2>Textures</h2>
-    <div class="grid-2col">
-      <img src="assets/texture_bg_1.jpg">
-      <img src="assets/texture_bg_2.jpg">
-      <img src="assets/texture_bg_3.jpg">
-    </div>
-  </section>
-
-  <section id="misc">
-    <h2>Explorations & Misc</h2>
-    <div class="grid-2col">
-      <video src="assets/wip_1.mp4" preload="metadata" muted playsinline loop></video>
-      <video src="assets/wip_2.mp4" preload="metadata" muted playsinline loop></video>
-      <video src="assets/wip_3.mp4" preload="metadata" muted playsinline loop></video>
-      <img src="assets/wip_mascots.png">
-      <img src="assets/wip_songcover.png">
-      <img src="assets/wip_static_1.jpg">
-      <img src="assets/br_logo_1_a.png">
-      <img src="assets/br_logo_1_b.png">
-      <video src="assets/br_reel_1.mp4" preload="metadata" muted playsinline loop></video>
-      <video src="assets/br_reel_2.mp4" preload="metadata" muted playsinline loop></video>
-      <img src="assets/visualinspo_1.png">
-      <img src="assets/visualinspo_2.png">
-    </div>
-  </section>
-
-  <div class="arcade-btn-container">
-    <a href="index.html" class="arcade-btn">Return to Home</a>
-  </div>
-
-  <footer>
-    dolma rajkhowa<br>
-    dolmarajkhowa@gmail.com | 8368118218
-  </footer>
-
-  <script>
-    document.addEventListener("DOMContentLoaded", function() {
-      const videos = document.querySelectorAll('video');
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.play().catch(e => {}); 
-          } else {
-            entry.target.pause();
-            entry.target.currentTime = 0;
-          }
-        });
-      }, { threshold: 0.1 }); 
-
-      videos.forEach(video => {
-        observer.observe(video);
-      });
-    });
-  </script>
-
+  <script src="assets/glass-tiles.js"></script>
+  <script src="assets/gallery.js"></script>
 </body>
 </html>

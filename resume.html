@@ -3,266 +3,175 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>dolma | résumé</title>
-
-  <style>
-    /* custom fonts */
-    @font-face {
-      font-family: 'Orbit';
-      src: url('assets/font_orbit.ttf') format('truetype');
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'Pixlefy';
-      src: url('assets/font_pixlefy.ttf') format('truetype');
-      font-display: swap;
-    }
-
-    :root {
-      --bg: #000000;
-      --ink: #ffffff;
-      --accent: #f7f7f7;
-      --body: 'Orbit', sans-serif;
-      --pixel: 'Pixlefy', monospace;
-    }
-    
-    /* Absolute zero-spacing reset */
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-    html, body {
-      min-height: 100vh;
-      background: #000000 url('assets/noise1.jpg') repeat fixed center;
-      background-size: cover;
-      cursor: url('assets/port_cursor.png') 4 4, auto;
-      color: var(--ink);
-      font-family: var(--body);
-      font-size: 1.15rem; 
-      line-height: 1.4;
-      text-transform: lowercase;
-      width: 100%;
-      overflow-x: hidden;
-    }
-
-    h1 {
-      font-family: var(--pixel);
-      font-size: 2.5rem;
-      color: var(--ink);
-      text-align: center;
-      padding: 2rem 0 1rem 0;
-      background: rgba(0, 0, 0, 0.3);
-      border-bottom: 1px solid var(--ink);
-    }
-
-    .contact {
-      text-align: center;
-      font-size: 1.15rem;
-      padding: 1rem;
-      background: rgba(0, 0, 0, 0.3);
-      border-bottom: 1px solid var(--ink);
-    }
-    .contact a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); }
-
-    /* Zero margin stacking for details */
-    details {
-      border-bottom: 1px solid var(--ink);
-      width: 100%;
-      background: rgba(0, 0, 0, 0.3);
-    }
-    
-    summary {
-      font-family: var(--pixel);
-      font-size: 1.25rem;
-      letter-spacing: 1px;
-      list-style: none;
-      cursor: pointer;
-      padding: 15px 20px;
-      /* Flexbox logic keeps the +/- perfectly centered */
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    
-    summary::-webkit-details-marker { display: none; }
-    
-    summary::after {
-      content: '+';
-      font-family: var(--pixel);
-      font-size: 1.5rem; 
-    }
-    
-    details[open] summary::after { 
-      content: '–'; 
-    }
-
-    /* Space inside sections for readability, but no external margins */
-    .section {
-      padding: 0 20px 20px 20px;
-      font-size: 1.15rem;
-    }
-    
-    .section p { margin-bottom: 1rem; }
-    
-    .section ul { 
-      margin: 0.5rem 0 1.5rem 1.25rem; 
-      list-style: none; 
-    }
-    
-    .section ul li {
-      margin-bottom: 0.5rem;
-      position: relative;
-      padding-left: 1.2rem;
-    }
-    
-    .section ul li::before {
-      content: '•';
-      position: absolute;
-      left: 0;
-      color: var(--ink);
-    }
-
-    /* 80s Arcade Button Styling */
-    .arcade-btn-container { 
-      text-align: center; 
-      margin: 3rem 0; 
-      background: transparent;
-    }
-    .arcade-btn {
-      display: inline-block;
-      font-family: var(--pixel);
-      color: #000000;
-      background: var(--ink);
-      border: 4px solid var(--ink);
-      padding: 15px 40px;
-      text-decoration: none;
-      text-transform: uppercase;
-      font-size: 1.5rem;
-      box-shadow: 8px 8px 0px rgba(255,255,255,0.3);
-      transition: all 0.1s ease;
-    }
-    .arcade-btn:hover {
-      transform: translate(4px, 4px);
-      box-shadow: 4px 4px 0px rgba(255,255,255,0.3);
-      background: #dddddd;
-    }
-  </style>
+  <title>dolma rajkhowa | résumé</title>
+  <meta name="description" content="Résumé of Dolma Rajkhowa (Vodra), a TouchDesigner and new media designer in Mumbai.">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="dolma rajkhowa | résumé">
+  <meta property="og:url" content="https://dolma-rajkhowa.github.io/dolma-portfolio/resume.html">
+  <meta property="og:image" content="https://dolma-rajkhowa.github.io/dolma-portfolio/assets/hello-share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/hello-icon.png">
+  <link rel="preload" as="font" type="font/woff2" href="assets/font_orbit_latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/font_pixlefy_latin.woff2" crossorigin>
+  <link rel="preload" as="image" href="assets/tiles-first.webp">
+  <link rel="stylesheet" href="assets/gallery.css">
 </head>
 <body>
 
-  <h1>résumé</h1>
-  <p class="contact">
-    dolma rajkhowa · mumbai<br>
-    <a href="mailto:dolmarajkhowa@gmail.com">dolmarajkhowa@gmail.com</a> · ig- @dolmarajkhowa · 8368118218
-  </p>
+  <header class="top">
+    <a class="name" href="index.html">dolma rajkhowa</a>
+    <nav class="tabs" aria-label="pages">
+      <a class="glass tab" data-tint="ice" data-seed="31" href="index.html"><span>home</span></a>
+      <a class="glass tab" data-tint="blue" data-seed="5" href="portfolio.html"><span>portfolio</span></a>
+      <a class="glass tab" data-tint="lilac" data-seed="23" href="resume.html" aria-current="page"><span>résumé</span></a>
+    </nav>
+  </header>
 
-  <details open>
-    <summary>profile</summary>
-    <div class="section">
-      <p>hi, i’m a touchdesigner/new media designer based in mumbai. as a former economics undergrad, i’m quite comfortable with graphs, though i’ve found a deeper focus in the mechanics of a layout. to me, it’s about taking the unorganized signals that surround us and turning them into something with a clear purpose. i design noise using these raw inputs as a foundation to place intent behind every visual output, translating a sequence of events into slides.</p>
-      <p>i’ve realized i can spot what good looks like, the hard part is building it myself. that’s the gap i’m closing through tools, decisions, and doing the work. the goal is to build a creative system i can grow inside, where design, motion, and code function together as a single logic instead of existing in silos.</p>
-    </div>>
-  </details>
+  <main class="wall">
+    <div class="sheet">
+      <div class="who">
+        <h1>résumé</h1>
+        <p class="contact">
+          dolma rajkhowa · mumbai<br>
+          <a href="mailto:dolmarajkhowa@gmail.com">dolmarajkhowa@gmail.com</a><br>
+          ig- <a href="https://www.instagram.com/dolmarajkhowa/">@dolmarajkhowa</a><br>
+          <a href="tel:+918368118218">8368118218</a>
+        </p>
+      </div>
 
-  <details>
-    <summary>work experience</summary>
-    <div class="section">
-      <p><strong>adko · jr. graphic designer</strong> <em>(aug–dec 2025)</em></p>
-      <ul>
-        <li>developed menus, banners, and newsletters for hospitality brands like hyatt centric and radisson</li>
-        <li>produced social media and branding assets, learning to scale visual identity across diverse formats</li>
-        <li>managed technical exports, ensuring assets were correctly formatted for digital and print use</li>
-        <li>focused on workflow discipline, adapting personal output to meet professional agency timelines</li>
-      </ul>
+      <div class="parts">
+        <details class="part" open>
+          <summary class="glass" data-tint="lilac" data-seed="23"><span>profile</span></summary>
+          <div class="section">
+          <p>hi, i’m a touchdesigner/new media designer based in mumbai. as a former economics undergrad, i’m quite comfortable with graphs, though i’ve found a deeper focus in the mechanics of a layout. to me, it’s about taking the unorganized signals that surround us and turning them into something with a clear purpose. i design noise using these raw inputs as a foundation to place intent behind every visual output, translating a sequence of events into slides.</p>
+          <p>i’ve realized i can spot what good looks like, the hard part is building it myself. that’s the gap i’m closing through tools, decisions, and doing the work. the goal is to build a creative system i can grow inside, where design, motion, and code function together as a single logic instead of existing in silos.</p>
+          </div>
+        </details>
 
-      <p><strong>grump · social media intern</strong> <em>(mumbai · mar–apr 2025)</em></p>
-      <ul>
-        <li>created visual reference decks & moodboards for client reels</li>
-        <li>wrote short-form scripts & captions for instagram</li>
-        <li>assisted shoots with props, styling, continuity & bts stills</li>
-        <li>edited rough cuts in davinci resolve; scheduled posts & tracked metrics</li>
-        <li>handled manual prop sourcing & basic set builds</li>
-      </ul>
+        <details class="part">
+          <summary class="glass" data-tint="lilac" data-seed="32"><span>work experience</span></summary>
+          <div class="section">
+          <div class="job">
+            <p><strong>adko · jr. graphic designer</strong> <em>(aug–dec 2025)</em></p>
+            <ul>
+              <li>developed menus, banners, and newsletters for hospitality brands like hyatt centric and radisson</li>
+              <li>produced social media and branding assets, learning to scale visual identity across diverse formats</li>
+              <li>managed technical exports, ensuring assets were correctly formatted for digital and print use</li>
+              <li>focused on workflow discipline, adapting personal output to meet professional agency timelines</li>
+            </ul>
+          </div>
+          <div class="job">
+            <p><strong>grump · social media intern</strong> <em>(mumbai · mar–apr 2025)</em></p>
+            <ul>
+              <li>created visual reference decks & moodboards for client reels</li>
+              <li>wrote short-form scripts & captions for instagram</li>
+              <li>assisted shoots with props, styling, continuity & bts stills</li>
+              <li>edited rough cuts in davinci resolve; scheduled posts & tracked metrics</li>
+              <li>handled manual prop sourcing & basic set builds</li>
+            </ul>
+          </div>
+          <div class="job">
+            <p><strong>saras.care · comms intern</strong> <em>(melbourne · oct 2024–jan 2025)</em></p>
+            <ul>
+              <li>built & maintained artist roster for diwali programming</li>
+              <li>conducted sponsor research & pricing analysis</li>
+              <li>contributed to deck-making, one-pagers & visual formatting</li>
+              <li>managed internal communication with volunteer team</li>
+            </ul>
+          </div>
+          <div class="job">
+            <p><strong>connectfor / rosy blue foundation · digital marketing intern</strong> <em>(mumbai · apr–jul 2024)</em></p>
+            <ul>
+              <li>wrote captions, emailers & newsletters</li>
+              <li>shot reels & event content; edited for instagram & youtube</li>
+              <li>designed graphics in canva; prepped carousels & ig posts</li>
+              <li>supported volunteer coordination & logistics</li>
+              <li>managed ngo outreach & lead generation</li>
+            </ul>
+          </div>
+          <div class="job">
+            <p><strong>masters buddy · market research intern</strong> <em>(delhi · oct-dec 2023)</em></p>
+            <ul>
+              <li>analysed competitor content & pricing strategies</li>
+              <li>identified gaps in ad messaging & delivery</li>
+            </ul>
+          </div>
+          <div class="job">
+            <p><strong>hamari pehchaan ngo & milaap · campaign volunteer</strong> <em>(remote · may-aug 2023)</em></p>
+            <ul>
+              <li>created copy, posters & visual assets for fundraiser pages</li>
+            </ul>
+          </div>
+          <div class="job">
+            <p><strong>legal-lore · legal research intern</strong> <em>(remote · jan-may 2023)</em></p>
+            <ul>
+              <li>summarised high court & supreme court rulings</li>
+              <li>wrote 300-word newsletter briefs</li>
+              <li>formatted content for legal blog distribution</li>
+            </ul>
+          </div>
+          </div>
+        </details>
 
-      <p><strong>saras.care · comms intern</strong> <em>(melbourne · oct 2024–jan 2025)</em></p>
-      <ul>
-        <li>built & maintained artist roster for diwali programming</li>
-        <li>conducted sponsor research & pricing analysis</li>
-        <li>contributed to deck-making, one-pagers & visual formatting</li>
-        <li>managed internal communication with volunteer team</li>
-      </ul>
+        <details class="part">
+          <summary class="glass" data-tint="lilac" data-seed="41"><span>leadership & projects</span></summary>
+          <div class="section">
+          <div class="job">
+            <p><strong>head, team pr · annual college fest</strong> <em>2025</em></p>
+            <ul>
+              <li>led pr & rebranding strategy; rebuilt instagram & identity</li>
+              <li>created design kits & content templates; managed 15-person crew</li>
+              <li>co-curated after8 lineup & day panel; live-covered fest week</li>
+            </ul>
+          </div>
+          <div class="job">
+            <p><strong>sceda drama club · club secretary</strong> <em>(2024)</em></p>
+            <ul>
+              <li>directed original play at bhabha auditorium (800-seater)</li>
+              <li>ran a production with &lt;10 people & ₹0 budget</li>
+              <li>handled sound, lighting, budgeting & improv training</li>
+            </ul>
+          </div>
+          </div>
+        </details>
 
-      <p><strong>connectfor / rosy blue foundation · digital marketing intern</strong> <em>(mumbai · apr–jul 2024)</em></p>
-      <ul>
-        <li>wrote captions, emailers & newsletters</li>
-        <li>shot reels & event content; edited for instagram & youtube</li>
-        <li>designed graphics in canva; prepped carousels & ig posts</li>
-        <li>supported volunteer coordination & logistics</li>
-        <li>managed ngo outreach & lead generation</li>
-      </ul>
+        <details class="part">
+          <summary class="glass" data-tint="lilac" data-seed="50"><span>skills</span></summary>
+          <div class="section">
+          <ul>
+            <li><strong>visuals & design</strong>: TouchDesigner · Photoshop (basic) · canva · moodboarding</li>
+            <li><strong>video & motion</strong>: TouchDesigner · InShot · After Effects (learning)</li>
+            <li><strong>communication</strong>: caption writing · scripting · event coordination</li>
+            <li><strong>research & strategy</strong>: social analytics · deck writing · outreach docs</li>
+          </ul>
+          </div>
+        </details>
 
-      <p><strong>masters buddy · market research intern</strong> <em>(delhi · oct-dec 2023)</em></p>
-      <ul>
-        <li>analysed competitor content & pricing strategies</li>
-        <li>identified gaps in ad messaging & delivery</li>
-      </ul>
+        <details class="part">
+          <summary class="glass" data-tint="lilac" data-seed="59"><span>education & training</span></summary>
+          <div class="section">
+          <ul>
+            <li>ba economics, minor political science (dropped out) — sophia college, mumbai</li>
+            <li>12th (commerce) — amity international school, 96 %</li>
+          </ul>
+          </div>
+        </details>
 
-      <p><strong>hamari pehchaan ngo & milaap · campaign volunteer</strong> <em>(remote · may-aug 2023)</em></p>
-      <ul>
-        <li>created copy, posters & visual assets for fundraiser pages</li>
-      </ul>
-
-      <p><strong>legal-lore · legal research intern</strong> <em>(remote · jan-may 2023)</em></p>
-      <ul>
-        <li>summarised high court & supreme court rulings</li>
-        <li>wrote 300-word newsletter briefs</li>
-        <li>formatted content for legal blog distribution</li>
-      </ul>
+      </div>
     </div>
-  </details>
 
-  <details>
-    <summary>leadership & projects</summary>
-    <div class="section">
-      <p><strong>head, team pr · annual college fest</strong> <em>2025</em></p>
-      <ul>
-        <li>led pr & rebranding strategy; rebuilt instagram & identity</li>
-        <li>created design kits & content templates; managed 15-person crew</li>
-        <li>co-curated after8 lineup & day panel; live-covered fest week</li>
-      </ul>
+    <footer class="foot">
+      <p>dolma rajkhowa<br>
+        <a href="mailto:dolmarajkhowa@gmail.com">dolmarajkhowa@gmail.com</a></p>
+      <nav class="doors" aria-label="where to go next">
+        <a class="glass door" data-tint="blue" data-rows="2" data-living data-seed="5" style="--wide:6" href="portfolio.html"><span>portfolio</span></a>
+        <a class="glass door" data-tint="ice" data-rows="2" data-living data-seed="31" style="--wide:7" href="index.html"><span>return to home</span></a>
+      </nav>
+    </footer>
+  </main>
 
-      <p><strong>sceda drama club · club secretary</strong> <em>(2024)</em></p>
-      <ul>
-        <li>directed original play at bhabha auditorium (800-seater)</li>
-        <li>ran a production with &lt;10 people & ₹0 budget</li>
-        <li>handled sound, lighting, budgeting & improv training</li>
-      </ul>
-    </div>
-  </details>
-
-  <details>
-    <summary>skills</summary>
-    <div class="section">
-      <ul>
-        <li><strong>visuals & design</strong>: TouchDesigner · Photoshop (basic) · canva · moodboarding</li>
-        <li><strong>video & motion</strong>: TouchDesigner · InShot · After Effects (learning)</li>
-        <li><strong>communication</strong>: caption writing · scripting · event coordination</li>
-        <li><strong>research & strategy</strong>: social analytics · deck writing · outreach docs</li>
-      </ul>
-    </div>
-  </details>
-
-  <details>
-    <summary>education & training</summary>
-    <div class="section">
-      <ul>
-        <li>ba economics, minor political science (dropped out) — sophia college, mumbai</li>
-        <li>12th (commerce) — amity international school, 96 %</li>
-      </ul>
-    </div>
-  </details>
-
-  <div class="arcade-btn-container">
-    <a href="index.html" class="arcade-btn">Return to Home</a>
-  </div>
-
+  <script src="assets/glass-tiles.js"></script>
+  <script src="assets/gallery.js"></script>
 </body>
 </html>
