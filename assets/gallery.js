@@ -27,9 +27,9 @@ if (works.length) {
   view.tabIndex = -1;
   view.setAttribute('aria-label', 'work, big');
   view.innerHTML = '<div class="stage"></div><div class="view-bar"><p class="view-name" aria-live="polite"></p><div class="tabs">'
-    + '<button class="glass tab" data-tint="blue" data-seed="11"><span>previous</span></button>'
-    + '<button class="glass tab" data-tint="blue" data-seed="12"><span>next</span></button>'
-    + '<button class="glass tab" data-tint="lilac" data-seed="13"><span>close</span></button></div></div>';
+    + '<button class="glass tab" data-tint="blue"><span>previous</span></button>'
+    + '<button class="glass tab" data-tint="blue"><span>next</span></button>'
+    + '<button class="glass tab" data-tint="lilac"><span>close</span></button></div></div>';
   document.body.append(view);
   const stage = view.querySelector('.stage'), name = view.querySelector('.view-name'), [back, on, shut] = view.querySelectorAll('button');
   let now = 0, turn = 0, coming = null;
@@ -86,7 +86,6 @@ if (works.length) {
     view.showModal();
     view.focus();
     document.documentElement.classList.add('viewing');
-    if (window.glassTiles) view.querySelectorAll('.glass').forEach(window.glassTiles.add);
     history.pushState({ view: true }, '');          // so the phone's back button closes the big view
   };
   const closed = () => {
@@ -122,7 +121,7 @@ if (works.length) {
     e.preventDefault();
     const media = a.querySelector('img, video'), here = media.tagName === 'IMG' ? media.complete && media.naturalWidth : media.readyState >= 2;
     let broke = false;
-    try { broke = !calm && here && window.glassTiles && window.glassTiles.breakPicture(a, media, e); } catch (err) { broke = false; }
+    try { broke = !calm && here && window.glass && window.glass.break(a, e, media); } catch (err) { broke = false; }
     setTimeout(() => open(a), broke ? 520 : 0);
   });
 }

@@ -1,38 +1,40 @@
 /* gallery.css
-   The look of every page: the white tile wall, the glass, the type.
+   The look of every page: white wall, clean glass, the type.
    Dolma Rajkhowa (Vodra)
 
-   What you'll want to change is in the first 60 lines:
-   the wall, the tints of the glass, the fonts and the sizes. */
+   What you'll want to change is in the first 50 lines. */
 
 @font-face { font-family: 'Orbit'; src: url('font_orbit_latin.woff2') format('woff2'), url('font_orbit.ttf') format('truetype'); font-display: swap; }
 @font-face { font-family: 'Pixlefy'; src: url('font_pixlefy_latin.woff2') format('woff2'), url('font_pixlefy.ttf') format('truetype'); font-display: swap; }
 
 :root {
-  /* ---- the wall ---- */
+  /* ---- the wall and the words ---- */
   --wall: #ffffff;
-  --joint: #dde0ec;               /* the thin lines between the wall tiles */
   --ink: #0b0b12;                 /* words */
   --quiet: #55576a;               /* smaller, quieter words */
+
+  /* ---- the glass, before it breaks ---- */
+  --clean: 8%;                    /* how much tint a clean button shows. 0% = no colour at all */
+  --held: 16%;                    /* and while the mouse is on it */
+  --shade: rgba(150, 159, 182, .5);    /* its soft shadow on the wall */
 
   /* ---- the type ---- */
   --body: 'Orbit', ui-monospace, monospace;
   --pixel: 'Pixlefy', 'Orbit', monospace;
 
-  /* ---- the grid: the wall is 16 tiles wide, and a tile is 4 wide to 9 tall ---- */
-  --cols: 16;
-  --edge: clamp(16px, 2.6vw, 40px);
+  --edge: clamp(16px, 2.6vw, 40px);    /* space at the sides of the page */
+  --seam: 4px;                         /* space between the works on the wall */
 }
 
-/* ---- the tints: change a colour here and every pane with that tint changes
-        glass = colour of the light that comes through, slab = the calm part behind the words, words = the letters ---- */
-[data-tint='blue']   { --glass: #7f95ff; --slab: #2e3eec; --words: #ffffff; }
-[data-tint='lilac']  { --glass: #ff9df2; --slab: #eab2ff; --words: #0b0b12; }
-[data-tint='ice']    { --glass: #86ffee; --slab: #9ff4ff; --words: #0b0b12; }
-[data-tint='pink']   { --glass: #ff7ad0; --slab: #ff62d2; --words: #0b0b12; }
-[data-tint='violet'] { --glass: #b08cff; --slab: #5f33e2; --words: #ffffff; }
-[data-tint='night']  { --glass: #7c62d8; --slab: #1d1440; --words: #ffffff; }
-[data-tint='clear']  { --glass: #f2f4ff; --slab: #eef0fb; --words: #0b0b12; }
+/* ---- the tints: one colour for each kind of glass. Change it here and every button with that tint changes.
+        How much of it shows in the broken glass is "tint" at the top of glass-buttons.js ---- */
+[data-tint='blue']   { --tint: #8fa0ff; }
+[data-tint='lilac']  { --tint: #d9a2ff; }
+[data-tint='ice']    { --tint: #86e8f0; }
+[data-tint='pink']   { --tint: #ff9bd6; }
+[data-tint='violet'] { --tint: #a78bff; }
+[data-tint='smoke']  { --tint: #8d97c4; }
+[data-tint='clear']  { --tint: #c9d2ea; }
 
 /* ------------------------------------------------------------------ basics */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -48,23 +50,26 @@ a { color: inherit; }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ------------------------------------------------------------------ a pane of glass */
+/* ------------------------------------------------------------------ clean glass */
 .glass {
-  position: relative; display: flex; align-items: flex-end; overflow: hidden; isolation: isolate;
-  background: var(--slab); color: var(--words);
+  position: relative; display: flex; align-items: flex-end; isolation: isolate;
+  background: #f6f7fd; background: color-mix(in srgb, var(--tint) var(--clean), #fff); color: var(--ink);
+  box-shadow: 7px 9px 9px -4px var(--shade);
   font-family: var(--pixel); line-height: 1; text-decoration: none; text-align: left;
   border: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: background-color .25s;
 }
-.glass > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-.glass > span { text-shadow: 0 0 .1em var(--slab), 0 0 .4em var(--slab); }
+.glass::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 0 1px #7d86b4; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 55%, #3a3f66); }       /* its polished edge */
+@media (hover: hover) { .glass:hover { background: color-mix(in srgb, var(--tint) var(--held), #fff); } }
+.crack { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; visibility: hidden; pointer-events: none; }       /* the broken glass, only there after a click */
+.crack.on { visibility: visible; }
 
 /* ------------------------------------------------------------------ the top of every page */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px var(--edge); }
 .name { font-family: var(--pixel); font-size: 1.4rem; line-height: 1.1; text-decoration: none; }
-.tabs { display: flex; gap: 6px; }
-.tab { height: 46px; padding: 0 66px 0 14px; font-size: 1.25rem; align-items: center; }
-.tab[aria-current] { box-shadow: inset 0 -4px 0 var(--ink); }
-.tab[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--ink); }
+.tabs { display: flex; gap: 12px; }
+.tab { height: 46px; padding: 0 20px; font-size: 1.25rem; align-items: center; justify-content: center; }
+.tab[aria-current]::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: 3px; background: var(--ink); }       /* you are here */
 
 /* ------------------------------------------------------------------ the cover */
 .cover { height: 100svh; min-height: 320px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; --th: clamp(96px, 21svh, 208px); --tw: calc(var(--th) * 4 / 9); }
@@ -87,21 +92,19 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .links a { text-decoration: none; padding: .35rem 0; }
 .links a:hover, .links a:focus-visible { text-decoration: underline; text-underline-offset: .3em; }
 
-.band { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 0 var(--tw); padding: 0 var(--edge) max(var(--edge), env(safe-area-inset-bottom)); }
-.label { max-width: 33em; }
+.band { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 0 14px; padding: 0 var(--edge) max(var(--edge), env(safe-area-inset-bottom)); }
+.label { max-width: 33em; padding-right: calc(var(--tw) - 14px); }
 .hint { margin-top: .7em; color: var(--quiet); transition: opacity .6s; }
 .touched .hint { opacity: 0; }
 .door { width: calc(var(--wide) * var(--tw)); height: var(--th); font-size: clamp(30px, calc(var(--th) * .3), 62px); }
 .door > span { padding: 0 0 .28em .42em; }
-.door + .door { margin-left: calc(var(--tw) * -1 + 3px); }
 @media (max-width: 1100px) { .label { font-size: 16px; } .door { font-size: clamp(26px, calc(var(--th) * .24), 46px); } .cover { --tw: calc(var(--th) * .36); } }
 @media (max-width: 860px) and (orientation: portrait), (max-width: 640px) {
   .cover { --th: clamp(84px, 14svh, 136px); }
-  .band { grid-template-columns: 6fr 5fr; gap: 16px 3px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-  .label { grid-column: 1 / -1; max-width: none; line-height: 1.5; }
+  .band { grid-template-columns: 6fr 5fr; gap: 18px 12px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .label { grid-column: 1 / -1; max-width: none; padding: 0; line-height: 1.5; }
   .door { width: auto; font-size: clamp(22px, 7.4vw, 44px); }
   .door > span { padding: 0 0 .42em .5em; }
-  .door + .door { margin-left: 0; }
   .cover .name { font-size: clamp(1.05rem, 5vw, 1.25rem); }
   .links { gap: clamp(.7rem, 3vw, 1rem); font-size: clamp(14px, 4vw, 16px); }
   .cover .top { gap: 8px; flex-wrap: nowrap; }
@@ -112,69 +115,62 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 /* ------------------------------------------------------------------ the gallery wall (portfolio) */
 .wall { max-width: 1840px; margin: 0 auto; padding: 0 var(--edge); }
 .rooms, .room, .foot { container-type: inline-size; }
-.rooms, .room-head, .hang, .foot { --tw: calc(100cqw / var(--cols)); --cell: calc(var(--tw) * 1.125); }     /* a tile is 4 wide to 9 tall; a cell is half a tile */
 
 /* the doors to the rooms */
-.rooms { display: flex; flex-wrap: wrap; gap: 3px 0; }
-.rooms .glass { width: calc(100cqw / 16 * var(--wide)); height: calc(100cqw / 16 * 2.25); font-size: clamp(18px, 2.15cqw, 34px); border-right: 3px solid var(--wall); }
-.rooms .glass > span { padding: 0 0 .6em .7em; }
+.rooms { padding-top: 10px; }
+.rooms > div { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 14px; }
+.rooms .glass { grid-column: span var(--wide); height: clamp(84px, 7.4cqw, 124px); font-size: clamp(18px, 2cqw, 33px); }
+.rooms .glass > span { padding: 0 0 .62em .68em; }
 
 /* a room: its name, its words, its works */
 .room { padding-top: clamp(64px, 9vw, 150px); }
-.room-head { display: grid; grid-template-columns: repeat(var(--cols), 1fr); align-items: start; padding-bottom: clamp(20px, 2.6cqw, 44px); }
-.room-head h2 { grid-column: 1 / span 8; font-family: var(--pixel); font-weight: 400; font-size: clamp(38px, 5.6cqw, 92px); line-height: .98; text-wrap: balance; }
-.room-head p { grid-column: 9 / -1; max-width: 68ch; padding-top: .35em; }
+.room-head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; padding-bottom: clamp(20px, 2.6cqw, 44px); }
+.room-head h2 { font-family: var(--pixel); font-weight: 400; font-size: clamp(38px, 5.6cqw, 92px); line-height: .98; text-wrap: balance; }
+.room-head p { max-width: 68ch; padding-top: .35em; }
 
-.hang {
-  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: var(--cell);
-  background:
-    linear-gradient(to right, var(--joint) 1px, transparent 1px) 0 0 / var(--tw) 100%,
-    linear-gradient(to bottom, var(--joint) 1px, transparent 1px) 0 0 / 100% calc(var(--cell) * 2);
-  border-right: 1px solid var(--joint); border-bottom: 1px solid var(--joint);
-}
-.work, .tiles { grid-column: var(--at) / span var(--wide); grid-row: var(--row) / span var(--tall); min-width: 0; }
-.work { position: relative; padding: 1.5px; }
-.work > a { position: relative; display: block; height: 100%; overflow: hidden; }
-.work > a > img, .work > a > video { height: 100%; object-fit: cover; background: #e9ebf4; }
-.work.free > a { height: auto; }
-.work.free > a > img, .work.free > a > video { height: auto; }
-.work > a > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.work > a::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 0 var(--slab); transition: box-shadow .18s; pointer-events: none; }
-.work > a:hover::after, .work > a:focus-visible::after { box-shadow: inset 0 0 0 5px var(--slab); }
-.work figcaption { position: absolute; left: 1.5px; bottom: 1.5px; padding: .5em .8em .45em; background: var(--wall); font-family: var(--pixel); font-size: 1.15rem; line-height: 1; pointer-events: none; }
-.tiles { margin: 1.5px; }
+/* the works hang in rows. --a is a work's own shape (width divided by height), so every row fills the wall and nothing is cut off */
+.hang { display: grid; gap: var(--seam); }
+.row { display: flex; gap: var(--seam); }
+.row > .work, .stack { flex: var(--a) 1 0; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: var(--seam); }
+.stack > .work { flex: calc(1 / var(--a)) 1 0; min-height: 0; }
+.work { position: relative; }
+.work > a { position: relative; display: block; overflow: hidden; aspect-ratio: var(--a); background: #eef0f7; }
+.stack > .work > a { aspect-ratio: auto; height: 100%; }
+.work > a > img, .work > a > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.work > a::after { content: ''; position: absolute; inset: 0; z-index: 2; box-shadow: inset 0 0 0 0 var(--tint); transition: box-shadow .18s; pointer-events: none; }
+.work > a:hover::after, .work > a:focus-visible::after { box-shadow: inset 0 0 0 4px var(--tint); }
+.work figcaption { position: absolute; left: 0; bottom: 0; z-index: 3; padding: .5em .8em .45em; background: var(--wall); font-family: var(--pixel); font-size: 1.15rem; line-height: 1; pointer-events: none; }
 
 .foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 28px; padding: clamp(64px, 9vw, 150px) 0 var(--edge); }
-.doors { display: flex; gap: 3px; }
-.foot .door { --tw: clamp(48px, 5cqw, 84px); --th: calc(var(--tw) * 2.25); font-size: clamp(22px, 2.5cqw, 44px); margin: 0; }
+.doors { display: flex; gap: 14px; }
+.foot .door { --tw: clamp(40px, 3.6cqw, 62px); --th: clamp(96px, 8cqw, 136px); font-size: clamp(22px, 2.3cqw, 38px); }
 
 /* ------------------------------------------------------------------ the résumé */
-.sheet { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 11fr); gap: 0 3px; padding-top: clamp(20px, 3vw, 48px); }
+.sheet { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 11fr); gap: 0 14px; padding-top: clamp(20px, 3vw, 48px); }
 .who { position: sticky; top: 28px; align-self: start; padding-right: 24px; }
 .who h1 { font-family: var(--pixel); font-weight: 400; font-size: clamp(44px, 6.2vw, 104px); line-height: .95; }
 .contact { margin-top: clamp(18px, 2vw, 32px); line-height: 1.8; }
 .contact a, .foot a:not(.glass) { text-underline-offset: .25em; text-decoration-thickness: 1px; }
 
-.part + .part { margin-top: 3px; }
+.part + .part { margin-top: 14px; }
 .part > summary { list-style: none; width: 100%; height: clamp(76px, 7.2vw, 112px); font-size: clamp(25px, 2.5vw, 40px); align-items: center; }
 .part > summary::-webkit-details-marker { display: none; }
-.part > summary > span { padding: 0 20px 0 22px; }
-.part > summary::after {          /* open and close sign, on its own piece of calm glass */
-  content: '+'; position: absolute; right: 0; top: 0; bottom: 0; width: calc(clamp(76px, 7.2vw, 112px) * 4 / 9);
-  display: grid; place-items: center; background: var(--slab); font-size: 1.1em;
-}
-.part[open] > summary::after { content: '–'; }
+.part > summary > span:first-child { padding: 0 20px 0 22px; }
+.sign { position: absolute; right: 22px; top: 0; bottom: 0; z-index: 2; display: grid; place-items: center; font-size: 1.1em; }       /* open and close */
+.sign::before { content: '+'; }
+.part[open] .sign::before { content: '–'; }
 .section { padding: clamp(22px, 2.4vw, 38px) 22px clamp(34px, 3.6vw, 60px); }
 .section > p { max-width: 68ch; }
 .section > p + p { margin-top: 1em; }
 .job { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 6px 28px; }
-.job + .job { margin-top: 30px; padding-top: 30px; border-top: 1px solid var(--joint); }
+.job + .job { margin-top: 30px; padding-top: 30px; border-top: 1px solid #dde0ec; }
 .job strong { display: block; font-weight: 400; font-family: var(--pixel); font-size: 1.28em; line-height: 1.2; }
 .job em { display: block; margin-top: .35em; font-style: normal; color: var(--quiet); }
 .section ul { list-style: none; }
 .section li { position: relative; padding-left: 20px; max-width: 64ch; }
 .section li + li { margin-top: .55em; }
-.section li::before { content: ''; position: absolute; left: 0; top: .5em; width: 5px; height: 11px; background: #6a3df0; }     /* the bullet is a tiny tile */
+.section li::before { content: ''; position: absolute; left: 0; top: .5em; width: 5px; height: 11px; background: var(--ink); }
 .section li strong { font-weight: 400; font-family: var(--pixel); font-size: 1.18em; }
 @supports selector(::details-content) {
   .part { interpolate-size: allow-keywords; }
@@ -192,26 +188,25 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .view-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .view-name { font-family: var(--pixel); font-size: 1.4rem; line-height: 1.1; }
 
-/* ------------------------------------------------------------------ small screens: the wall is 4 tiles wide */
+/* ------------------------------------------------------------------ small screens: the works hang one or two next to each other */
 @media (max-width: 860px) {
-  :root { --cols: 4; }
   body { font-size: 16px; }
   .top { flex-wrap: wrap; }
-  .tabs { width: 100%; }
-  .tab { flex: 1 1 auto; padding: 0 5vw 0 clamp(9px, 3.4vw, 14px); font-size: clamp(1.1rem, 5.2vw, 1.25rem); }
-  .rooms { gap: 3px; }
-  .rooms .glass { width: 100%; height: 88px; font-size: 25px; border-right: 0; }
-  .rooms .glass > span { padding: 0 0 .5em .6em; }
+  .tabs { width: 100%; gap: 10px; }
+  .tab { flex: 1 1 auto; padding: 0 8px; font-size: clamp(1.1rem, 5.2vw, 1.25rem); }
+  .rooms > div { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .rooms .glass { grid-column: auto; height: 64px; font-size: 24px; align-items: center; }
+  .rooms .glass > span { padding: 0 0 0 .7em; }
   .room-head { display: block; }
   .room-head h2 { font-size: clamp(38px, 12cqw, 64px); }
   .room-head p { margin-top: 18px; }
-  .hang { grid-auto-rows: auto; grid-auto-flow: dense; align-items: start; background: none; border: 0; }
-  .work { grid-column: span var(--m, 4); grid-row: auto; }
-  .work > a, .work > a > img, .work > a > video { height: auto; }
-  .hang > .tiles { display: none; }
-  .doors { width: 100%; }
-  .foot .door { width: auto; flex: 1 1 0; --th: 112px; font-size: clamp(17px, 4.9vw, 28px); }
-  .foot .door > span { padding: 0 .4em .5em .6em; }
+  .hang { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense; align-items: start; }
+  .row, .stack { display: contents; }
+  .work { grid-column: span var(--m, 4); }
+  .stack > .work > a { aspect-ratio: var(--a); height: auto; }
+  .doors { width: 100%; gap: 12px; }
+  .foot .door { width: auto; flex: 1 1 0; --th: 92px; font-size: clamp(17px, 4.9vw, 28px); }
+  .foot .door > span { padding: 0 .4em .7em .7em; }
   .sheet { display: block; }
   .who { position: static; padding: 0 0 30px; }
   .who h1 { font-size: 64px; }
@@ -223,13 +218,13 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 
 /* printing the résumé, or saving it as a pdf */
 @media print {
-  .top, .foot, .glass > canvas, .part > summary::after { display: none; }
+  .top, .foot, .crack, .sign, .glass::after { display: none; }
   body { font-size: 10.5pt; line-height: 1.45; }
   .sheet { display: block; }
   .who { position: static; }
   .who h1 { font-size: 30pt; }
-  .part > summary { height: auto; margin: 14pt 0 4pt; background: none; color: #000; font-size: 16pt; }
-  .part > summary > span { padding: 0; text-shadow: none; }
+  .part > summary { height: auto; margin: 14pt 0 4pt; background: none; box-shadow: none; font-size: 16pt; }
+  .part > summary > span:first-child { padding: 0; }
   .section { padding: 0; }
   .job { break-inside: avoid; }
   .job + .job { margin-top: 10pt; padding-top: 10pt; }
