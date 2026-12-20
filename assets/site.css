@@ -48,9 +48,6 @@ ul { list-style: none; }
 .plate > span { position: relative; top: -.13em; }              /* in the middle of the crystal, not of the line */
 .plate.lit > span { opacity: 0; }                           /* the word is drawn inside the crystal while the light moves */
 .crystal { position: absolute; z-index: 1; pointer-events: none; }
-[data-weight] { position: relative; }
-[data-weight] > .crystal, .work > .crystal { opacity: 0; transition: opacity .4s; } [data-weight] > .crystal.lit, .work > .crystal.lit { opacity: 1; }
-.grip { position: absolute; z-index: 3; cursor: grab; touch-action: pan-y; }
 .plate[aria-current] { cursor: default; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .42em; } .plate[aria-current]::before { display: none; }       /* the page you are on needs no button */
 
 .plate.large { --cut: 1.06; --out: 40px; --side: 92px; --end: 66px; height: 72px; padding: 0 36px; font-size: 33px; letter-spacing: -.025em; }
@@ -68,18 +65,15 @@ ul { list-style: none; }
 .top .name { flex: 1; padding-left: clamp(6px, .8vw, 22px); }
 .top nav { display: flex; align-items: center; gap: 18px; }
 
-/* ------------------------------------------------------------------ the opening: one big word, its last letter alive, crystals on it */
-.opening { --size: 18.6vw; --base: calc(19.9vw + var(--lift, 0vw)); position: relative; height: calc(31vw + var(--lift, 0vw) * 2); overflow: clip; }
-.opening h1 { position: absolute; left: calc(var(--edge) - var(--nudge) * var(--size)); top: calc(var(--base) - .932 * var(--size)); font-size: var(--size); line-height: 1; letter-spacing: -.045em; white-space: nowrap; }
-.opening [data-living] { position: relative; display: inline-block; color: transparent; }
-.opening [data-living] video { position: absolute; top: .39em; height: .5606em; mix-blend-mode: multiply; }
-.opening [data-living='o'] video { left: .0168em; width: .5124em; }
-.opening [data-living='é'] video { left: .0222em; width: .5085em; }
-.opening [data-living='é']::before { content: 'é'; position: absolute; left: 0; top: 0; color: var(--ink); clip-path: inset(0 -.1em .633em -.1em); }       /* the accent stays black */
-.opening > .crystal, .opening > .stones { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
-.opening > .crystal { pointer-events: auto; touch-action: pan-y; opacity: 0; }
-.opening.lit > .crystal { opacity: 1; }
-.opening.lit > .stones { visibility: hidden; }
+/* ------------------------------------------------------------------ the opening: the big word, alive like hello, under one long crystal
+   The crystal is as wide as the page. The word gets the size that fits into it, and the crystal the height of the word.
+   --side and --rim: how much crystal there is around the word (1 = the size of its letters) */
+.opening { container-type: inline-size; margin: clamp(22px, 2.5vw, 52px) var(--edge) 0; }
+.slab { --side: .29; --rim: .14; --size: calc(100cqw / (var(--long) + 2 * var(--side))); position: relative; height: calc((var(--up) + var(--down) + 2 * var(--rim)) * var(--size)); margin-bottom: calc(.28 * var(--size)); cursor: pointer; -webkit-tap-highlight-color: transparent; }        /* under it: room for its shadow */
+.slab h1 { position: absolute; left: calc((var(--side) - var(--left)) * var(--size)); top: calc((var(--rim) + var(--up) - .932) * var(--size)); font-size: var(--size); line-height: 1; letter-spacing: -.045em; white-space: nowrap; }
+.slab img { position: absolute; z-index: 1; left: -2.6%; top: calc(-.08 * var(--size)); width: 105.2%; max-width: none; height: calc(100% + .51 * var(--size)); pointer-events: none; }        /* the crystal at rest, until the real one is ready */
+.slab video { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }        /* her tiles. the word is woven from them in crystal.js */
+.slab .crystal { opacity: 0; } .slab.lit .crystal { opacity: 1; } .slab.lit img { visibility: hidden; }
 
 /* ------------------------------------------------------------------ the portfolio */
 .wall { padding: 0 var(--edge); overflow-x: clip; }
@@ -181,9 +175,6 @@ ul { list-style: none; }
   .row, .stack { display: contents; }
   .work { grid-column: span var(--m, 4); }
 }
-@media (max-width: 760px) {
-  .opening { --size: 24.4vw; --base: calc(30vw + var(--lift, 0vw) * 1.6); height: 60vw; }
-}
 @media (max-width: 680px) {
   .home { width: 84px; }
   .top .name, .top .plate[aria-current] { display: none; }
@@ -203,11 +194,10 @@ ul { list-style: none; }
   @page { margin: 14mm 15mm; }
   :root { --edge: 0px; --gap: 6mm; --title: 15pt; --text: 9.6pt; --small: 8pt; }
   body { line-height: 1.38; }
-  .top, .foot, .row-of-plates, .opening > .crystal, .opening > .stones, .opening video { display: none; }
-  .opening { height: auto; }
-  .opening h1 { position: static; font-size: 26pt; }
-  .opening h1::before { content: 'dolma rajkhowa, '; }
-  .opening [data-living] { color: var(--ink); } .opening [data-living]::before { display: none; }
+  .top, .foot, .row-of-plates, .slab .crystal, .slab picture, .slab video { display: none; }
+  .opening { margin: 0; container-type: normal; } .slab { height: auto; }
+  .slab h1 { position: static; font-size: 26pt; }
+  .slab h1::before { content: 'dolma rajkhowa, '; }
   .part { display: grid; margin-top: 7mm; padding-top: 2.5mm; border-top-width: .6pt; }
   .part h2 { position: static; line-height: 1.05; letter-spacing: -.03em; grid-column: 1 / span 3; }
   .part > div { grid-column: 4 / span 9; margin: 0; }

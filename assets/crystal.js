@@ -2,23 +2,26 @@
    Real cut crystal on white paper, for the portfolio and résumé of Dolma Rajkhowa (Vodra).
 
    It is a small ray tracer: light is followed through every stone, bent on the way in, bounced around inside,
-   split into its colours and thrown onto the page. Broken glass uses the crack of the "hello" patch
-   (10 rays and 10 web shards, from hello-look.js when it is there).
+   split into its colours and thrown onto the page. Three things are made of it:
+     the tabs and buttons, the big word at the top of a page, and the glass that cracks in front of a work.
+   Everything breaks with the crack of the "hello" patch: 10 rays and 10 web shards.
+   The big word is woven from the living tiles of hello (letters/tiles.mp4) and gets the same look as hello.
 
    You never need to edit this file. The numbers you may want to play with are right here: */
 const CRYSTAL = {
   bend: 1.6,            // how strongly the crystal bends light. window glass 1.5, crystal 1.6, diamond 2.4
-  fire: 0.10,           // how far it splits the colours. 0 = none
+  fire: 0.14,           // how far it splits the colours. 0 = none
   shadow: 0.52,         // how dark the shadows on the paper are. 0 = none, 1 = black
   openAfter: 0.62,      // seconds between a click and the next page, so the break can be seen
-  healAfter: 1.5,       // seconds until a button that stays on the page is whole again
+  healAfter: 1.5,       // seconds until a crystal that stays on the page is whole again
+  openingCrack: true,   // the big word at the top cracks once by itself when its page opens, like hello. false = only when someone touches it
 };
 
 (() => {
 'use strict';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(pointer: coarse)').matches;
-const MAXP = 60;                       // most flat faces one stone can have
+const MAXP = 96;                       // most flat faces one stone can have
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
 // ---------------------------------------------------------------- shaders
@@ -28,7 +31,7 @@ void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position
 
 // the studio the stones are photographed in: a white tent, black flags, a few windows. The camera itself is dark.
 const STUDIO = `#version 300 es
-precision highp float; uniform vec2 uRes; uniform float uEyeDark; out vec4 o;
+precision highp float; uniform vec2 uRes; uniform float uEyeDark, uEnds; out vec4 o;
 float box(vec2 p, vec2 c, vec2 s, float soft){ vec2 d = abs(p - c) - s; return 1.0 - smoothstep(-soft, soft, max(d.x, d.y)); }
 void main(){
   vec2 e = (gl_FragCoord.xy / uRes - 0.5) * 2.0, t = vec2(e.x + e.y, e.x - e.y) * 0.5;
@@ -40,6 +43,10 @@ void main(){
   c += 5.0 * box(vec2(az, el), vec2(-2.30, 0.78), vec2(0.26, 0.20), 0.012) + 3.2 * box(vec2(az, el), vec2(-0.70, 0.62), vec2(0.07, 0.34), 0.010)
      + 3.0 * box(vec2(az, el), vec2(1.20, 0.50), vec2(0.36, 0.045), 0.010) + 3.0 * box(vec2(az, el), vec2(2.45, 0.70), vec2(0.045, 0.28), 0.010)
      + 2.4 * box(vec2(az, el), vec2(0.25, 0.95), vec2(0.18, 0.05), 0.010);
+  if (uEnds > 0.5){                                    // for the two long crystals: a black card and a strip light straight to the left and to the right, or their ends stay grey
+    float a = abs(az) < 1.5708 ? az : az - sign(az) * 3.14159265, low = 1.0 - smoothstep(0.98, 1.06, el);
+    c = mix(c, 0.01, low * box(vec2(a, 0.0), vec2(0.10, 0.0), vec2(0.07, 1.0), 0.010)) + 3.2 * low * box(vec2(a, 0.0), vec2(-0.05, 0.0), vec2(0.05, 1.0), 0.010);
+  }
   o = vec4(vec3(c), 1.0);
 }`;
 
@@ -92,21 +99,24 @@ vec3 studio(vec3 d){ vec3 a = d / (abs(d.x) + abs(d.y) + max(d.z, 0.0001)); retu
 const STONE_V = `#version 300 es
 precision highp float; in vec2 aPos; uniform vec4 uBox;
 void main(){ vec2 p = (aPos - uBox.xy) / uBox.zw; gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0); }`;
-const SEE_STONE = `#version 300 es
+// while things move the picture is worked out like a chessboard: the white squares now, the black ones in the next picture. Nobody sees it, and it is twice as fast
+const TURN = `uniform int uTurn; bool wait(){ ivec2 b = ivec2(gl_FragCoord.xy) >> 3; return uTurn >= 0 && ((b.x + b.y + uTurn) & 1) == 0; }`;
+const stoneShader = lens => `#version 300 es
 ${COMMON}${PAPER}
-uniform vec2 uRes, uJitter; uniform vec3 uEye; uniform float uGain; layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2;
-vec3 sumS = vec3(0.0), sumL = vec3(0.0);
+uniform vec2 uRes, uJitter; uniform vec3 uEye; uniform float uGain; ${TURN} layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2;
+${lens ? `vec3 best = vec3(0.0), from = vec3(0.0), to = vec3(0.0);` : `vec3 sumS = vec3(0.0), sumL = vec3(0.0);
 void see(vec3 p, vec3 d, vec3 w){
   if (d.z < -0.0008){ vec3 live, c = paperAt(p.xy - d.xy * (max(p.z, 0.0) / d.z), live) * w; sumS += c; sumL += c * live; }
   else sumS += studio(d) * w;
-}
+}`}
 void main(){
+  if (wait()) discard;
   vec2 px = uBox.xy + (vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) + uJitter) / uRes * uBox.zw;
   vec3 d = normalize(vec3((px - uEye.xy) / uEye.z, -1.0)), ro = vec3(px, 0.0) - d * (uTop / -d.z), n; float t;
   if (!enter(ro, d, t, n)) discard;
   vec3 hit = ro + d * t, ior = uBend + (waves() - 0.5) * uFire, e = 1.0 / ior; mat3 w = slices();
   float c0 = -dot(n, d); vec3 ci = vec3(c0), ct = sqrt(1.0 - e * e * (1.0 - ci * ci)), F = fresnel(ci, ct, vec3(1.0), ior);
-  sumS += studio(reflect(d, n)) * (w * F);
+  ${lens ? '' : 'sumS += studio(reflect(d, n)) * (w * F);'}
   vec3 k0 = e * ci - ct, px3 = vec3(hit.x), py3 = vec3(hit.y), pz3 = vec3(hit.z), dx = e * d.x + k0 * n.x, dy = e * d.y + k0 * n.y, dz = e * d.z + k0 * n.z, power = 1.0 - F, way = vec3(0.0);
   for (int b = 0; b < 5; b++){
     vec4 f = uP[leave(vec3(px3.y, py3.y, pz3.y), vec3(dx.y, dy.y, dz.y))];      // the middle colour finds the face, the others follow it there
@@ -114,28 +124,32 @@ void main(){
     px3 += dx * tt; py3 += dy * tt; pz3 += dz * tt; way += tt;
     vec3 kk = 1.0 - ior * ior * (1.0 - c1 * c1), pass = step(vec3(0.0001), kk), c2 = sqrt(max(kk, 0.0001)), fr = mix(vec3(1.0), fresnel(c1, c2, ior, vec3(1.0)), pass), m = c2 - ior * c1, out3 = power * (1.0 - fr);
     vec3 ox = ior * dx + m * f.x, oy = ior * dy + m * f.y, oz = ior * dz + m * f.z;
-    if (out3.x > 0.004) see(vec3(px3.x, py3.x, pz3.x), vec3(ox.x, oy.x, oz.x), w[0] * out3.x * exp(-uAbsorb * way.x));
+${lens ? `    vec3 down = out3 * step(oz, vec3(-0.0008)) * exp(-uAbsorb * way);
+    if (dot(down, vec3(1.0)) > dot(best, vec3(1.0))){ vec3 z = max(pz3, 0.0) / min(oz, vec3(-0.0008)); best = down; from = px3 - ox * z; to = py3 - oy * z; }` : `    if (out3.x > 0.004) see(vec3(px3.x, py3.x, pz3.x), vec3(ox.x, oy.x, oz.x), w[0] * out3.x * exp(-uAbsorb * way.x));
     if (out3.y > 0.004) see(vec3(px3.y, py3.y, pz3.y), vec3(ox.y, oy.y, oz.y), w[1] * out3.y * exp(-uAbsorb * way.y));
-    if (out3.z > 0.004) see(vec3(px3.z, py3.z, pz3.z), vec3(ox.z, oy.z, oz.z), w[2] * out3.z * exp(-uAbsorb * way.z));
+    if (out3.z > 0.004) see(vec3(px3.z, py3.z, pz3.z), vec3(ox.z, oy.z, oz.z), w[2] * out3.z * exp(-uAbsorb * way.z));`}
     power *= fr;
-    if (power.x + power.y + power.z < 0.03) break;
+    if (power.x + power.y + power.z < 0.04) break;
     dx -= 2.0 * c1 * f.x; dy -= 2.0 * c1 * f.y; dz -= 2.0 * c1 * f.z;
-    if (b == 4) sumS += (w * power) * 0.3;
+    ${lens ? '' : 'if (b == 4) sumS += (w * power) * 0.3;'}
   }
-  o = vec4(sumS * uGain, 1.0); o2 = vec4(sumL * uGain, 1.0);
+${lens ? `  // where the strongest light of this point comes from (how far from here, and how far apart red and blue are), and how much it is
+  vec2 mid = vec2(from.y, to.y); vec3 none, c = vec3(paperAt(vec2(from.x, to.x), none).r, paperAt(mid, none).g, paperAt(vec2(from.z, to.z), none).b);
+  o = vec4(mid - px, vec2(from.x - from.z, to.x - to.z) * 0.5); o2 = vec4(best * c * uGain, 1.0);` : `  o = vec4(sumS * uGain, 1.0); o2 = vec4(sumL * uGain, 1.0);`}
 }`;
+const SEE_STONE = stoneShader(false), LENS = stoneShader(true);
 
 // the light on the paper: first the shadow of every stone, then the light that came through it, drop by drop
 const SHADE_V = `#version 300 es
 precision highp float; in vec2 aPos; uniform vec4 uMapBox; void main(){ gl_Position = vec4((aPos - uMapBox.xy) / uMapBox.zw * 2.0 - 1.0, 0.0, 1.0); }`;
 const SHADE_F = `#version 300 es
-precision highp float; uniform float uC; out vec4 o; void main(){ o = vec4(vec3(uC), 1.0); }`;
+precision highp float; uniform vec3 uC; out vec4 o; void main(){ o = vec4(uC, 1.0); }`;
 const DROP_V = `#version 300 es
 ${COMMON}
 uniform int uCols; uniform vec4 uFrom; uniform vec3 uSun; uniform vec2 uShift; uniform float uPoint, uEnergy; out vec3 vC;
 void main(){
   int k = gl_VertexID % 3, c = gl_VertexID / 3;
-  vec2 land = uFrom.xy + (vec2(float(c % uCols), float(c / uCols)) + uShift) * uFrom.z;
+  vec2 land = uFrom.xy + (vec2(float(c % uCols), float(c / uCols)) + uShift) * uFrom.zw;
   gl_Position = vec4(9.0, 9.0, 0.0, 1.0); gl_PointSize = uPoint; vC = vec3(0.0);
   vec3 d = -uSun, o = vec3(land, 0.0) + uSun * (uTop / uSun.z), n; float t;
   if (enter(o, d, t, n)){
@@ -156,24 +170,49 @@ void main(){
 const DROP_F = `#version 300 es
 precision highp float; in vec3 vC; out vec4 o; void main(){ vec2 k = max(vec2(0.0), 1.0 - abs(gl_PointCoord * 2.0 - 1.0)); o = vec4(vC * k.x * k.y, 1.0); }`;
 
-// puts a picture in its place under a crystal
-const LAY_V = `#version 300 es
-precision highp float; uniform vec4 uTo, uPart; out vec2 v;
-void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); v = uPart.xy + c * uPart.zw; gl_Position = vec4((uTo.xy + c * uTo.zw) * 2.0 - 1.0, 0.0, 1.0); }`;
-const LAY_F = `#version 300 es
-precision highp float; uniform sampler2D uTex; uniform float uLod; in vec2 v; out vec4 o; void main(){ o = vec4(textureLod(uTex, v, uLod).rgb, 1.0); }`;
+// the living word. 1. her tiles, laid side by side into new letters: 16 points each, two of them the dark line between
+const WEAVE = `#version 300 es
+precision highp float; precision highp int; uniform sampler2D uTiles, uMap, uMask; uniform vec2 uRes; out vec4 o;
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy), cell = p / 16, at = p - cell * 16, m = ivec2(texelFetch(uMap, cell, 0).rg * 255.0 + 0.5);
+  if ((m.y & 1) > 0) at.x = 15 - at.x;
+  if ((m.y & 2) > 0) at.y = 15 - at.y;
+  at += ivec2(m.x & 7, m.x >> 3) * 16;
+  float y = texelFetch(uTiles, at, 0).r, cb = texelFetch(uTiles, at + ivec2(0, 64), 0).r - 0.501961, cr = texelFetch(uTiles, at + ivec2(0, 128), 0).r - 0.501961, r = y + 1.5748 * cr, b = y + 1.8556 * cb, ink = 0.0, all = 0.0;
+  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++){ float w = exp(-0.36 * float(i * i + j * j)); ink += w * (1.0 - textureLod(uMask, (gl_FragCoord.xy + vec2(i, j)) / uRes, 0.0).r); all += w; }
+  o = vec4(clamp(vec3(r, (y - 0.2126 * r - 0.0722 * b) / 0.7152, b), 0.0, 1.0) * ink / all, 1.0);
+}`;
+// 2. the look of hello, with the numbers of hello-look.js: Level, then a blue Edge with Chroma Difference, then Dodge over the dark page
+const LEVEL = `#version 300 es
+precision highp float; uniform sampler2D uTex; uniform vec2 uRes; uniform vec4 uLevel; uniform float uInvert; out vec4 o;       // saturation, contrast, brightness, gamma
+void main(){
+  vec3 c = textureLod(uTex, gl_FragCoord.xy / uRes, 0.0).rgb, w = vec3(0.299, 0.587, 0.114);
+  c = (mix(vec3(dot(c, w)), c, uLevel.x) - 0.5) * uLevel.y + 0.5; c = pow(max(max(c, 0.0) * uLevel.z, 0.0001), vec3(1.0 / uLevel.w)); c = clamp(mix(c, 1.0 - c, uInvert), 0.0, 1.0); o = vec4(c, dot(c, w));
+}`;
+const LINE = `#version 300 es
+precision highp float; uniform sampler2D uTex; uniform vec2 uRes, uStep; uniform vec3 uBlue; uniform float uStrength; out vec4 o;
+float at(vec2 v, float x, float y){ return textureLod(uTex, v + vec2(x, y) * uStep, 0.0).a; }
+void main(){
+  vec2 v = gl_FragCoord.xy / uRes; vec4 c = textureLod(uTex, v, 0.0);
+  float a = at(v, -1.0, -1.0), b = at(v, 0.0, -1.0), d = at(v, 1.0, -1.0), e = at(v, -1.0, 0.0), f = at(v, 1.0, 0.0), g = at(v, -1.0, 1.0), h = at(v, 0.0, 1.0), i = at(v, 1.0, 1.0);
+  float gx = d + 2.0 * f + i - a - 2.0 * e - g, gy = g + 2.0 * h + i - a - 2.0 * b - d, k = clamp(sqrt(gx * gx + gy * gy) * uStrength, 0.0, 1.0);
+  vec3 line = uBlue * k, t = mix(c.rgb, abs((line - dot(line, vec3(0.299, 0.587, 0.114))) - (c.rgb - c.a)) + 0.5, k);
+  o = vec4(clamp(vec3(0.0196, 0.0196, 0.0314) / max(1.0 - t, 0.003), 0.0, 1.0), 1.0);
+}`;
 const COPY = `#version 300 es
-precision highp float; uniform sampler2D uTex; uniform vec2 uRes; out vec4 o; void main(){ o = textureLod(uTex, gl_FragCoord.xy / uRes, 0.0); }`;
+precision highp float; precision highp int; uniform sampler2D uTex; uniform vec2 uRes; ${TURN} out vec4 o; void main(){ if (wait()) discard; o = textureLod(uTex, gl_FragCoord.xy / uRes, 0.0); }`;
 // onto the screen, as a layer above the page: the stones cover it, their shadow darkens it, the light they throw brightens it
 const SHOW = `#version 300 es
-precision highp float; uniform sampler2D uTex, uTex2, uPage, uLive, uLight; uniform vec2 uRes; uniform vec4 uBox, uMapBox, uLiveBox; uniform float uLod; out vec4 o;
+precision highp float; uniform sampler2D uTex, uTex2, uFar, uPage, uLive, uLight; uniform vec2 uRes; uniform vec4 uBox, uMapBox, uLiveBox; uniform float uLod, uStill; out vec4 o;
 vec3 screen(vec3 c){ return mix(12.92 * c, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+vec3 ink(vec2 q){ vec2 w = (q - uLiveBox.xy) / uLiveBox.zw; vec3 c = min(vec3(1.0), textureLod(uLive, w, 0.0).rgb * 1.03); return w.x < 0.0 || w.y < 0.0 || w.x > 1.0 || w.y > 1.0 ? vec3(0.0) : c * c * (c * 0.305306011 + 0.682171111) + c * 0.012522878 - 1.0; }
 void main(){
-  vec2 v = gl_FragCoord.xy / uRes, q = vec2(v.x, 1.0 - v.y); vec4 a = textureLod(uTex, v, 0.0); vec3 b = textureLod(uTex2, v, 0.0).rgb;
+  vec2 v = gl_FragCoord.xy / uRes, q = vec2(v.x, 1.0 - v.y), at = uBox.xy + q * uBox.zw; vec4 a = textureLod(uTex, v, 0.0); vec3 b = textureLod(uTex2, v, 0.0).rgb;
+  if (uStill > 0.5){ vec4 f = textureLod(uFar, v, 0.0); b *= vec3(ink(at + f.xy + f.zw).r, ink(at + f.xy).g, ink(at + f.xy - f.zw).b); }      // nothing moves but the word: then the way of the light is known already
   float s = clamp(a.a, 0.0, 1.0); vec3 c = screen(clamp((a.rgb + b) / max(s, 1e-4), 0.0, 1.0)) * s;
-  vec2 at = uBox.xy + q * uBox.zw, w = (at - uLiveBox.xy) / uLiveBox.zw; vec3 p = textureLod(uPage, q, uLod).rgb; if (w.x >= 0.0 && w.y >= 0.0 && w.x <= 1.0 && w.y <= 1.0) p *= textureLod(uLive, w, 0.0).rgb;
+  vec2 w = (at - uLiveBox.xy) / uLiveBox.zw; vec3 p = textureLod(uPage, q, uLod).rgb; bool word = w.x >= 0.0 && w.y >= 0.0 && w.x <= 1.0 && w.y <= 1.0; if (word) p *= textureLod(uLive, w, 0.0).rgb;
   vec3 l = pow(max(textureLod(uLight, (at - uMapBox.xy) / uMapBox.zw, 0.0).rgb, 0.0), vec3(1.0 / 2.2)); float m = min(1.0, min(l.r, min(l.g, l.b)));
-  o = vec4(c + (1.0 - s) * clamp(p * (l - m), vec3(0.0), 1.0 - p * m), s + (1.0 - s) * (1.0 - m));
+  o = word ? vec4(c + (1.0 - s) * min(p * l, 1.0), 1.0) : vec4(c + (1.0 - s) * clamp(p * (l - m), vec3(0.0), 1.0 - p * m), s + (1.0 - s) * (1.0 - m));       // where no crystal covers the living word, it is painted here
 }`;
 // ---------------------------------------------------------------- stones: flat faces only, like anything cut by hand
 const area = p => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; };
@@ -204,8 +243,8 @@ function cut(poly, o) {
   const sides = poly.map((p, i) => { const q = poly[(i + 1) % poly.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return { p, q, x: (q[1] - p[1]) / l, y: -(q[0] - p[0]) / l }; });
   add(o.table ? o.table[0] : 0, o.table ? o.table[1] : 0, 1, [c[0], c[1], T]);
   add(0, 0, -1, [c[0], c[1], 0]);
-  const crown = o.crown || [], keel = o.keel || [];
-  for (const s of sides) {
+  for (const s of sides) {                             // o.ends: how many degrees steeper the steps are at the far left and the far right
+    const steeper = (q, i) => (q || []).map(([deg, up]) => [deg + (o.ends ? o.ends[i] * Math.abs(s.x) : 0), up]), crown = steeper(o.crown, 0), keel = steeper(o.keel, 1);
     add(s.x, s.y, 0, [s.p[0], s.p[1], 0]);
     let h = T, k = 0, inset = 0; for (const q of crown) h -= q[1]; for (const q of keel) k += q[1];
     for (const [deg, up] of crown) { const a = deg * Math.PI / 180; add(s.x * Math.sin(a), s.y * Math.sin(a), Math.cos(a), [s.p[0] - s.x * inset, s.p[1] - s.y * inset, h]); h += up; inset += up / Math.tan(a); }
@@ -223,7 +262,7 @@ function cut(poly, o) {
     for (const f of faces) { const n = R(f[0], f[1], f[2]), w = R(f[0] * f[3] - c[0], f[1] * f[3] - c[1], f[2] * f[3]); f[0] = n[0]; f[1] = n[1]; f[2] = n[2]; f[3] = n[0] * (w[0] + c[0]) + n[1] * (w[1] + c[1]) + n[2] * (w[2] + up); }
     top = T + 2 * up + 1;
   }
-  const levels = [0]; let z = 0; for (const q of keel.slice().reverse()) levels.push(z += q[1]); z = T; for (const q of crown.slice().reverse()) levels.push(z -= q[1]); levels.push(T);
+  const levels = [0]; let z = 0; for (const q of (o.keel || []).slice().reverse()) levels.push(z += q[1]); z = T; for (const q of (o.crown || []).slice().reverse()) levels.push(z -= q[1]); levels.push(T);
   return stone(poly, faces, top, T, c, levels);
 }
 function stone(poly, faces, top, T, c, levels) {
@@ -232,10 +271,6 @@ function stone(poly, faces, top, T, c, levels) {
   // its outline at every height where the cut changes: the shadow follows them exactly
   const rings = levels.map(z => { let p = poly; for (let i = 2; i < n && p.length > 2; i++) { const f = faces[i]; if (Math.abs(f[0]) + Math.abs(f[1]) > 0.02) p = clip(p, f[0], f[1], f[3] - f[2] * z + 0.01); } return [z, p]; }).filter(r => r[1].length > 2);
   return { poly, data, n, top, T, c, levels, rings };
-}
-function moved(s, dx, dy) {                            // the same stone, somewhere else
-  const data = s.data.slice(); for (let i = 0; i < s.n; i++) data[i * 4 + 3] += data[i * 4] * dx + data[i * 4 + 1] * dy;
-  const go = ps => ps.map(p => [p[0] + dx, p[1] + dy]); return { ...s, data, poly: go(s.poly), rings: s.rings.map(([z, r]) => [z, go(r)]), c: [s.c[0] + dx, s.c[1] + dy] };
 }
 
 // ---------------------------------------------------------------- the crack of the hello patch: rays through the point you hit, and a web around it
@@ -298,7 +333,7 @@ function Engine(canvas) {
   if (!gl || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return null;
   const parallel = gl.getExtension('KHR_parallel_shader_compile'), prog = {};
   const want = (name, v, f) => { const p = gl.createProgram(), parts = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p); prog[name] = { p, parts, u: null }; };
-  want('studio', FULL, STUDIO); want('stone', STONE_V, SEE_STONE); want('shade', SHADE_V, SHADE_F); want('drop', DROP_V, DROP_F); want('lay', LAY_V, LAY_F); want('copy', FULL, COPY); want('show', FULL, SHOW);
+  want('studio', FULL, STUDIO); want('stone', STONE_V, SEE_STONE); want('lens', STONE_V, LENS); want('shade', SHADE_V, SHADE_F); want('drop', DROP_V, DROP_F); want('weave', FULL, WEAVE); want('level', FULL, LEVEL); want('line', FULL, LINE); want('copy', FULL, COPY); want('show', FULL, SHOW);
   const built = () => Object.values(prog).every(q => !parallel || gl.getProgramParameter(q.p, parallel.COMPLETION_STATUS_KHR));
   const use = name => {
     const q = prog[name];
@@ -321,22 +356,23 @@ function Engine(canvas) {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter || gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.texImage2D(gl.TEXTURE_2D, 0, half ? gl.RGBA16F : gl.RGBA, w, h, 0, gl.RGBA, half ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null); return t;
   };
-  const target = (w, h, n, c) => {
-    const t = { w, h, tex: [], fb: gl.createFramebuffer() }; for (let i = 0; i < n; i++) t.tex.push(texture(w, h, true));
+  const target = (w, h, n, c, plain) => {
+    const t = { w, h, tex: [], fb: gl.createFramebuffer() }; for (let i = 0; i < n; i++) t.tex.push(texture(w, h, !plain));
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); t.tex.forEach((x, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, x, 0)); gl.drawBuffers(t.tex.map((x, i) => gl.COLOR_ATTACHMENT0 + i));
-    gl.clearColor(c, c, c, 1); gl.clear(gl.COLOR_BUFFER_BIT); return t;
+    gl.clearColor(c, c, c, c); gl.clear(gl.COLOR_BUFFER_BIT); return t;
   };
   const drop = t => { if (!t) return; t.tex.forEach(x => gl.deleteTexture(x)); gl.deleteFramebuffer(t.fb); };
   const buffer = gl.createBuffer(); gl.bindVertexArray(gl.createVertexArray()); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   const shape = (q, pts, mode) => { gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts.flat()), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(q.pos); gl.vertexAttribPointer(q.pos, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(mode, 0, pts.length); };
   const bare = () => { for (let i = 0; i < 2; i++) gl.disableVertexAttribArray(i); };
-  let studio = null, white = null, black = null, failed = false;
+  let studio = null, studio2 = null, white = null, black = null, failed = false;
 
   const self = {
     gl, canvas, get ready() { return !failed && !gl.isContextLost() && built(); },
     prepare(eyeDark) {
       if (studio) return;
-      const t = target(512, 512, 1, 0), q = use('studio'); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(0, 0, 512, 512); set(q, { uRes: [512, 512], uEyeDark: eyeDark === undefined ? 1 : eyeDark }); gl.drawArrays(gl.TRIANGLES, 0, 3); studio = t.tex[0]; gl.deleteFramebuffer(t.fb);
+      const light = ends => { const t = target(512, 512, 1, 0), q = use('studio'); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(0, 0, 512, 512); set(q, { uRes: [512, 512], uEyeDark: eyeDark === undefined ? 1 : eyeDark, uEnds: ends }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.deleteFramebuffer(t.fb); return t.tex[0]; };
+      studio = light(0); studio2 = light(1);
       [white, black] = [255, 0].map(v => { const x = texture(1, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([v, v, v, 255])); return x; });
     },
     // a piece of paper to look at: w, h in CSS pixels, d = how many real pixels per CSS pixel, pad = how far the light is followed past its edges
@@ -349,55 +385,85 @@ function Engine(canvas) {
       return s;
     },
     page(s, source) { if (!s.page) s.page = texture(1, 1, false, gl.LINEAR_MIPMAP_LINEAR); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.page); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.generateMipmap(gl.TEXTURE_2D); s.lod = Math.max(0, Math.log2(source.width / s.W) - 1); s.n = 0; },
-    film(s, source) { if (!s.live) s.live = texture(1, 1, false, gl.LINEAR_MIPMAP_LINEAR); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.live); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.generateMipmap(gl.TEXTURE_2D); },
-    // everything under a crystal, put together on the graphics chip: the page first, then every picture or film in its place
-    // list: [element, has it changed, where it goes (x, y, w, h, from 0 to 1), which part of it, how much smaller it gets]
-    under(s, base, list) {
-      const fill = (t, source, small) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); if (small) gl.generateMipmap(gl.TEXTURE_2D); };
-      if (!s.laid) { s.live = texture(s.W, s.H); s.laid = gl.createFramebuffer(); s.pics = new Map(); s.base = texture(1, 1); gl.bindFramebuffer(gl.FRAMEBUFFER, s.laid); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, s.live, 0); }
-      if (base) fill(s.base, base);
-      const all = list.map(([el, fresh, to, part, less]) => { const still = el.tagName === 'IMG'; let t = s.pics.get(el); if (!t) { t = texture(1, 1, false, still ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); s.pics.set(el, t); fresh = true; } if (fresh) fill(t, el, still); return [t, to, part, still ? Math.max(0, Math.log2(less) - 0.3) : 0]; });
-      gl.bindFramebuffer(gl.FRAMEBUFFER, s.laid); gl.viewport(0, 0, s.W, s.H); const q = use('lay');
-      for (const [t, to, part, lod] of [[s.base, [0, 0, 1, 1], [0, 0, 1, 1], 0], ...all]) { set(q, { uTex: t, uTo: to, uPart: part, uLod: lod }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    // the living word. w: { mask: the letters, map: which tile lies where, cols, rows, W, H: its size, look: the numbers of hello-look.js }, film: the tiles of this moment
+    word(s, w, film) {
+      const fill = (t, source) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); };
+      const pass = (name, to, vals) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb); gl.viewport(0, 0, to.w, to.h); set(use(name), { uRes: [to.w, to.h], ...vals }); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+      if (!s.word) {
+        const k = s.word = { tiles: texture(1, 1), mask: texture(1, 1), map: texture(w.cols, w.rows), woven: target(w.cols * 16, w.rows * 16, 1, 0, true), level: target(w.W, w.H, 1, 0, true), done: target(w.W, w.H, 1, 1, true) };
+        gl.bindTexture(gl.TEXTURE_2D, k.map); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w.cols, w.rows, gl.RGBA, gl.UNSIGNED_BYTE, w.map); fill(k.mask, w.mask); s.live = k.done.tex[0];
+      }
+      const k = s.word, l = w.look, [tw, th] = [w.cols * 16, w.rows * 16]; fill(k.tiles, film); gl.disable(gl.BLEND); bare();
+      pass('weave', k.woven, { uTiles: k.tiles, uMap: k.map, uMask: k.mask }); pass('level', k.level, { uTex: k.woven.tex[0], uLevel: l.level, uInvert: l.invert });
+      pass('line', k.done, { uTex: k.level.tex[0], uStep: [l.step / tw, l.step / th], uBlue: l.blue, uStrength: l.strength });
     },
-    close(s) { if (s.laid) { gl.deleteFramebuffer(s.laid); gl.deleteTexture(s.base); s.pics.forEach(t => gl.deleteTexture(t)); } for (const t of [s.one, s.sum, s.sum2, s.light, s.lightNow]) drop(t); if (s.page) gl.deleteTexture(s.page); if (s.live) gl.deleteTexture(s.live); },
+    close(s) { for (const t of [s.one, s.sum, s.sum2, s.light, s.lightNow]) drop(t); if (s.page) gl.deleteTexture(s.page); if (s.word) { for (const t of ['woven', 'level', 'done']) drop(s.word[t]); for (const t of ['tiles', 'mask', 'map']) gl.deleteTexture(s.word[t]); } },
+
+    // all stones, seen from above
+    draw(s, name, stones, more) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, s.one.fb); gl.viewport(0, 0, s.W, s.H); this.only(s); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      const q = use(name); set(q, { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uBox: [0, 0, s.w, s.h], uMapBox: s.map, uPage: s.page || white, uLight: s.light.tex[0], uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uStudio: s.ends ? studio2 : studio, uLod: s.lod || 0, uRes: [s.W, s.H], uGain: s.gain || 1, ...more });
+      for (const z of stones) {
+        const grow = 2 + z.top * (s.slant || 0.02) * 1.6, out = z.poly.map(p => { const l = Math.hypot(p[0] - z.c[0], p[1] - z.c[1]) || 1; return [p[0] + (p[0] - z.c[0]) / l * grow, p[1] + (p[1] - z.c[1]) / l * grow]; });
+        set(q, { uP: z.data, uN: z.n, uTop: z.top + 2 }); if (!z.core) { shape(q, out, gl.TRIANGLE_FAN); continue; }
+        const [x0, y0, x1, y1] = z.core;
+        for (const t of z.strips) { set(q, { uP: t.data, uN: t.n }); const p = clip(clip(out, 1, 0, t.b), -1, 0, -t.a); for (const part of t.a >= x0 && t.b <= x1 ? [clip(p, 0, 1, y0), clip(p, 0, -1, -y1)] : [p]) if (part.length > 2) shape(q, part, gl.TRIANGLE_FAN); }
+        set(q, { uN: 2 }); shape(q, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], gl.TRIANGLE_FAN);       // the clear middle only needs its top and its floor
+      }
+      bare(); gl.disable(gl.SCISSOR_TEST);
+    },
+    only(s) { if (s.part) { const [x, y, w, h] = s.part, d = s.d; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(x * d), Math.floor(s.H - (y + h) * d), Math.ceil(w * d), Math.ceil(h * d)); } },      // the part of the picture where crystal can be
+    // once everything lies still, the way of the light through the crystal is written down. From then on only the word has to be drawn anew
+    rest(s, stones, eye) { if (!s.still) { this.draw(s, 'lens', stones, { uEye: eye, uJitter: [0, 0], uWave: 0.5, uTurn: -1 }); s.still = true; } },
 
     // one more sample of the picture. moving: the stones, the light or the eye changed since the last one
     frame(s, stones, sun, eye, moving) {
       if (moving) { s.n = Math.min(s.n, 1); s.ln = Math.min(s.ln, 2); }
       const [a, b, wave, turn, r] = SEQ[(s.i = (s.i || 0) + 1) % 64], L = { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uWave: wave, uBox: [0, 0, s.w, s.h], uMapBox: s.map };
-      const accumulate = (into, tex, w, h, n) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uRes: [w, h] }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); };
-      gl.disable(gl.SCISSOR_TEST);
-      if (s.ln < 48 && !(s.slow && !moving && s.i % 2)) {
+      const turns = moving && s.word && s.n > 0 ? s.i % 2 : -1, accumulate = (into, tex, w, h, n, part) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); if (part) this.only(s); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uRes: [w, h], uTurn: part ? turns : -1 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); };
+      if (s.ln < 48 && !(s.i % 2 && (moving ? s.ln > 1 && s.word : s.slow))) {
         const soft = s.soft === undefined ? 0.05 : s.soft, rad = soft * Math.sqrt(r), sn = norm([sun[0] + Math.cos(turn * 6.283) * rad, sun[1] + Math.sin(turn * 6.283) * rad, sun[2]]), off = z => [-sn[0] / sn[2] * z, -sn[1] / sn[2] * z], amb = s.ambient === undefined ? 1 - CRYSTAL.shadow : s.ambient;
         gl.bindFramebuffer(gl.FRAMEBUFFER, s.lightNow.fb); gl.viewport(0, 0, s.mw, s.mh); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-        let q = use('shade'); set(q, { uMapBox: s.map, uC: amb });
+        let q = use('shade'); set(q, { uMapBox: s.map, uC: [amb, amb, amb] });
         for (const z of stones) shape(q, hull(z.rings.flatMap(([h, ring]) => { const o = off(h); return ring.map(p => [p[0] + o[0], p[1] + o[1]]); })), gl.TRIANGLE_FAN);
         bare(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); q = use('drop');
         // larger drops while things move or lie in pieces, so it never stutters
-        const drops = (s.drops || 1.6) * (moving ? s.coarse || 1 : 1) * (stones.length > 12 ? s.crumbs || 1 : 1), step = drops / s.k;set(q, { ...L, uSun: sn, uShift: [a, b], uPoint: 2 * drops, uEnergy: 1 - amb });
+        const flat = [], drops = (s.drops || 1.6) * (moving ? s.coarse || 1 : 1) * (stones.length > 12 ? s.crumbs || 1 : 1), step = drops / s.k; set(q, { ...L, uSun: sn, uShift: [a, b], uPoint: 2 * drops, uEnergy: 1 - amb });
         for (const z of stones) {
           const o = off(z.top); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of z.poly) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
           x0 += Math.min(0, o[0]) - 2; y0 += Math.min(0, o[1]) - 2; x1 += Math.max(0, o[0]) + 2; y1 += Math.max(0, o[1]) + 2;
-          const cols = Math.max(1, Math.ceil((x1 - x0) / step)), rows = Math.max(1, Math.ceil((y1 - y0) / step));
-          set(q, { uP: z.data, uN: z.n, uTop: z.top + 2, uCols: cols, uFrom: [x0, y0, step, rows] }); gl.drawArrays(gl.POINTS, 0, cols * rows * 3);
+          const fall = (ax, ay, bx, by) => {               // rain on this part of it
+            if (bx <= ax || by <= ay) return; const cols = Math.max(1, Math.round((bx - ax) / step)), rows = Math.max(1, Math.round((by - ay) / step));
+            set(q, { uCols: cols, uFrom: [ax, ay, (bx - ax) / cols, (by - ay) / rows], uEnergy: (1 - amb) * (bx - ax) / cols * (by - ay) / rows / (step * step) }); gl.drawArrays(gl.POINTS, 0, cols * rows * 3);
+          };
+          set(q, { uP: z.data, uN: z.n, uTop: z.top + 2 }); if (!z.core) { fall(x0, y0, x1, y1); continue; }
+          // through the clear middle the light is even: that is one flat shape. Its edge wanders a little with every sample, so nobody can see where it ends
+          const t = off(z.T), go = z.T / Math.sqrt(CRYSTAL.bend ** 2 - 1 + sn[2] ** 2), [gx, gy] = [-sn[0] * go, -sn[1] * go], [x2, y2, x3, y3] = z.core;
+          const c = [x2 - Math.min(0, gx) + a * 20, y2 - Math.min(0, gy) + b * 20, x3 - Math.max(0, gx) - wave * 20, y3 - Math.max(0, gy) - r * 20], [hx0, hy0, hx1, hy1] = [c[0] + t[0], c[1] + t[1], c[2] + t[0], c[3] + t[1]]; flat.push([z, c, sn]);
+          for (const k of z.strips) {
+            const l = Math.max(k.a, x0), m = Math.min(k.b, x1); set(q, { uP: k.data, uN: k.n });
+            fall(l, y0, Math.min(m, hx0), y1); fall(Math.max(l, hx1), y0, m, y1); fall(Math.max(l, hx0), y0, Math.min(m, hx1), hy0); fall(Math.max(l, hx0), hy1, Math.min(m, hx1), y1);
+          }
+        }
+        if (flat.length) {
+          const q2 = use('shade'), hat = (w, c) => Math.max(0, 1 - 3 * Math.abs(w - c)), raw = [0, 1, 2].map(k => [1 / 6, 3 / 6, 5 / 6].map(c => hat((k + wave) / 3, c))), all = [0, 1, 2].map(c => raw[0][c] + raw[1][c] + raw[2][c]), ab = L.uAbsorb;
+          for (const [z, c, sn] of flat) for (let k = 0; k < 3; k++) {
+            const n = CRYSTAL.bend + ((k + wave) / 3 - 0.5) * CRYSTAL.fire, ci = sn[2], ct = Math.sqrt(1 - (1 - ci * ci) / (n * n)), F = ((ci - n * ct) / (ci + n * ct)) ** 2 / 2 + ((ct - n * ci) / (ct + n * ci)) ** 2 / 2, go = z.T / (n * ct), way = z.T / ct, e = (1 - amb) * (1 - F) * (1 - F);
+            set(q2, { uMapBox: s.map, uC: raw[k].map((v, i) => v / all[i] * e * Math.exp(-ab[i] * way)) });
+            shape(q2, [[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]].map(p => [p[0] - sn[0] * go, p[1] - sn[1] * go]), gl.TRIANGLE_FAN);
+          }
+          bare();
         }
         gl.disable(gl.BLEND); s.ln++; accumulate(s.light, s.lightNow.tex[0], s.mw, s.mh, Math.max(1 / s.ln, moving ? 0.34 : 0.02));
       }
-      const jit = moving && s.n < 2 ? [0, 0] : [a - 0.5, b - 0.5], look = { ...L, uPage: s.page || white, uLight: s.light.tex[0], uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uStudio: studio, uLod: s.lod || 0, uRes: [s.W, s.H], uJitter: jit, uEye: eye, uGain: s.gain || 1 };
-      gl.bindFramebuffer(gl.FRAMEBUFFER, s.one.fb); gl.viewport(0, 0, s.W, s.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      const q = use('stone'); set(q, look);
-      for (const z of stones) {
-        const grow = 2 + z.top * (s.slant || 0.02) * 1.6; set(q, { uP: z.data, uN: z.n, uTop: z.top + 2 });
-        shape(q, z.poly.map(p => { const l = Math.hypot(p[0] - z.c[0], p[1] - z.c[1]) || 1; return [p[0] + (p[0] - z.c[0]) / l * grow, p[1] + (p[1] - z.c[1]) / l * grow]; }), gl.TRIANGLE_FAN);
-      }
-      bare(); s.n++;
-      accumulate(s.sum, s.one.tex[0], s.W, s.H, Math.max(1 / s.n, moving ? 0.5 : 0.016)); if (s.two) accumulate(s.sum2, s.one.tex[1], s.W, s.H, s.n < 3 ? 1 / s.n : 0.5);
+      this.draw(s, 'stone', stones, { ...L, uEye: eye, uJitter: moving && s.n < 2 ? [0, 0] : [a - 0.5, b - 0.5], uTurn: turns }); s.still = false;
+      s.n++;
+      accumulate(s.sum, s.one.tex[0], s.W, s.H, Math.max(1 / s.n, moving ? (turns < 0 ? 0.5 : 0.7) : 0.016), true); if (s.two) accumulate(s.sum2, s.one.tex[1], s.W, s.H, s.n < 3 ? 1 / s.n : 0.5, true);
     },
     show(s, ctx) {
       if (canvas.width < s.W || canvas.height < s.H) { canvas.width = Math.max(canvas.width, s.W); canvas.height = Math.max(canvas.height, s.H); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, s.W, s.H);
-      set(use('show'), { uTex: s.sum.tex[0], uTex2: s.two ? s.sum2.tex[0] : black, uPage: s.page || white, uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uLight: s.light.tex[0], uRes: [s.W, s.H], uBox: [0, 0, s.w, s.h], uMapBox: s.map, uLod: s.lod || 0 }); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      set(use('show'), { uTex: s.sum.tex[0], uTex2: s.still ? s.one.tex[1] : s.two ? s.sum2.tex[0] : black, uFar: s.still ? s.one.tex[0] : black, uStill: s.still ? 1 : 0, uPage: s.page || white, uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uLight: s.light.tex[0], uRes: [s.W, s.H], uBox: [0, 0, s.w, s.h], uMapBox: s.map, uLod: s.lod || 0 }); gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (ctx) { ctx.clearRect(0, 0, s.W, s.H); ctx.drawImage(canvas, 0, canvas.height - s.H, s.W, s.H, 0, 0, s.W, s.H); }
     },
   };
@@ -406,10 +472,8 @@ function Engine(canvas) {
 // ---------------------------------------------------------------- the crystals on the page
 const SUN = norm([-0.55, -0.62, 0.85]);                // the lamp: above, a little to the left
 const LOOK = { pad: 10, soft: 0.05, ambient: 1 - CRYSTAL.shadow, slant: 0.02 };
-const LETTER = 300;                                     // the opening is measured in letters this big, so it looks the same on every screen
 const spring = t => t <= 0 ? 0 : 1 - Math.exp(-15 * t) * Math.cos(24 * t);
 const near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
-const inPoly = (p, x, y) => p.every((a, i) => { const b = p[(i + 1) % p.length]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0; });
 let thrift = 1;                                         // gets smaller on a computer or phone that cannot keep up
 const density = most => Math.min(most, Math.max(1, window.devicePixelRatio || 1));
 
@@ -418,7 +482,7 @@ function engine() {
   if (E || off) return E;
   try { E = Engine(document.createElement('canvas')); } catch (err) { E = null; }
   if (!E) { off = true; return null; }
-  E.canvas.addEventListener('webglcontextlost', () => { drop(); if (++tries < 3) setTimeout(() => { off = false; engine(); loose.forEach(wake); }, 1500); });
+  E.canvas.addEventListener('webglcontextlost', () => { drop(); if (++tries < 3) setTimeout(() => { off = false; engine(); slabs.forEach(wake); }, 1500); });
   return E;
 }
 const ready = () => !!(E && !off && E.ready);
@@ -440,10 +504,9 @@ function words(el, at) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = document.createRange();
   c.width = Math.round(at.w * at.d); c.height = Math.round(at.h * at.d); x.setTransform(at.d, 0, 0, at.d, 0, 0); x.fillStyle = '#fff'; x.fillRect(0, 0, at.w, at.h);
   for (let n; (n = walk.nextNode());) {
-    const living = n.parentNode.closest('[data-living]'); if (!n.data.trim() || (living && living.dataset.living !== 'é')) continue;
-    const s = getComputedStyle(n.parentNode), F = parseFloat(s.fontSize); x.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; x.fillStyle = living ? getComputedStyle(el).color : s.color;
+    if (!n.data.trim()) continue;
+    const s = getComputedStyle(n.parentNode), F = parseFloat(s.fontSize); x.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; x.fillStyle = s.color;
     const up = x.measureText('x').fontBoundingBoxAscent || F * 0.9;
-    if (living) { r.selectNodeContents(n); const b = r.getClientRects()[0]; x.save(); x.beginPath(); x.rect(b.left - at.x - F * 0.1, b.top - at.y + up - F, F * 1.2, F * 0.435); x.clip(); x.fillText('é', b.left - at.x, b.top - at.y + up); x.restore(); continue; }       // of the living é only the accent is black
     for (let i = 0; i < n.data.length; i++) { r.setStart(n, i); r.setEnd(n, i + 1); const b = r.getClientRects()[0]; if (b) x.fillText(s.textTransform === 'lowercase' ? n.data[i].toLowerCase() : n.data[i], b.left - at.x, b.top - at.y + up); }
   }
   return c;
@@ -544,128 +607,88 @@ class Pane {
   end() { if (this.s) { if (E) E.close(this.s); this.s = null; this.cv.remove(); } }
 }
 
-// ---- 3. loose crystals lying on the big word at the top of a page. The last letter is the living one from hello
-// Their places come from the page: data-crystals="x y size sides shape, ..." measured from the middle of the living letter, when a letter is 300 high.
-// They can be pushed around, and a tap breaks them for a moment.
-const gem = (x, y, r, n, seed) => {
-  let s = seed; const R = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, p = [], a0 = R() * 6.28, q = r / 172;
-  for (let i = 0; i < n; i++) { const a = a0 + (i + (R() - 0.5) * 0.55) / n * 6.283, k = r * (0.82 + R() * 0.3); p.push([x + Math.cos(a) * k, y + Math.sin(a) * k]); }
-  return cut(hull(p), { high: 140 * q, crown: [[42, 26 * q], [24, 10 * q]], keel: [[50, 50 * q], [36, 20 * q]], corners: [40, 10 * q, 0.8] });
-};
-// what all loose crystals share: the lamp follows the pointer a little, they can be pushed around, and they break and heal
-const lamp = { goal: SUN, look: [0, 0] }, loose = [];
-class Loose {
-  constructor(box) { this.box = box; this.sun = SUN; this.gaze = [0, 0]; this.s = null; this.drag = null; this.gems = []; this.shift = []; this.hits = []; loose.push(this); new IntersectionObserver(l => { this.seen = l[l.length - 1].isIntersecting; if (this.seen) wake(this); }, { rootMargin: '60px' }).observe(box); }
-  // pushing and tapping. el: what is touched. at(e): where that is, measured in the units of the picture
-  touch(el) {
-    el.addEventListener('pointerdown', e => {
-      if (e.button) return; const p = this.at(e), i = this.find(p); if (i < 0) return;
-      el.setPointerCapture(e.pointerId); this.drag = { i, p, from: this.shift[i], far: false }; e.preventDefault();
-    });
-    el.addEventListener('pointermove', e => {
-      const p = this.at(e), g = this.drag; if (!g) { el.style.cursor = this.find(p) < 0 ? '' : 'grab'; return; }
-      const dx = p[0] - g.p[0], dy = p[1] - g.p[1]; if (!g.far && Math.hypot(dx, dy) * this.u < 5) return;
-      g.far = true; el.style.cursor = 'grabbing'; this.shift[g.i] = this.keep(g.i, [g.from[0] + dx, g.from[1] + dy]); this.pushed = true; wake(this);
-    });
-    const up = e => { const g = this.drag; this.drag = null; if (g) el.style.cursor = 'grab'; if (g && !g.far && e.type === 'pointerup') this.break(g.i, g.p); };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
+// ---- 3. the big word at the top of a page: alive like hello, under one long crystal. It is cut like the buttons, and it breaks like them
+// The word is measured in letters 300 high, so it looks the same on every screen. Her 32 tiles are in letters/tiles.mp4
+const TILE = { size: 16, letter: 265 };
+const look = () => { const t = typeof P !== 'undefined' && P.txt ? P.txt : { sat: 2.5, contrast: 3, bright: 1.74, gamma: 0.2, invert: 1, edgeStr: 0.7, edgeStep: 1, edgeCol: '#0040ff' }; return { level: [t.sat, t.contrast, t.bright, Math.max(0.05, t.gamma)], invert: t.invert, strength: t.edgeOn === false ? 0 : t.edgeStr, step: 0.6 * t.edgeStep, blue: [1, 3, 5].map(i => parseInt(t.edgeCol.substr(i, 2), 16) / 255) }; };
+// which tile lies where: any of the 32, turned any way, but never the same one twice next to each other
+function lay(cols, rows) {
+  const map = new Uint8Array(cols * rows * 4), R = dice(11);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = (r * cols + c) * 4, near = [[-1, 0], [-2, 0], [-1, -1], [0, -1], [1, -1], [0, -2]].map(([x, y]) => c + x >= 0 && c + x < cols && r + y >= 0 ? map[((r + y) * cols + c + x) * 4] : -1); let n; do n = R() * 32 | 0; while (near.includes(n));
+    map[i] = n; map[i + 1] = R() * 4 | 0; map[i + 3] = 255;
   }
-  lie(i) { return this.shift[i]; }
-  find(p) { if (!this.s) return -1; for (let i = this.gems.length - 1; i >= 0; i--) if (inPoly(this.gems[i].poly, p[0] - this.shift[i][0], p[1] - this.shift[i][1])) return i; return -1; }
-  break(i, p) {
-    if (!this.s || this.hits[i]) return; const g = moved(this.gems[i], ...this.lie(i)), r = Math.sqrt(area(g.poly) / Math.PI);
-    this.hits[i] = { t: 0, size: r * 1.25, parts: crack(g, p[0], p[1], r * 1.25, dice(Math.random() * 1e9 | 0), { all: true, bevel: r * 0.014, gap: r * 0.012, slant: 0.1, lean: 0.035 }) }; wake(this);
+  return map;
+}
+// the biggest upright rectangle inside a shape that stays that far away from its sides: there the crystal is perfectly clear
+function clearing(poly, rim) {
+  let p = poly; poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; p = clip(p, nx, ny, nx * a[0] + ny * a[1] - rim); });
+  if (p.length < 3) return null;
+  const xs = p.map(q => q[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), N = 40, at = Array.from({ length: N + 1 }, (_, i) => { const x = x0 + (x1 - x0) * clamp(i / N, 0.001, 0.999), y = []; p.forEach((a, j) => { const b = p[(j + 1) % p.length]; if ((a[0] - x) * (b[0] - x) < 0) y.push(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); }); return [x, Math.min(...y), Math.max(...y)]; });
+  let best = null, most = 0; for (let i = 0; i < N; i++) for (let j = i + 1; j <= N; j++) { const a = at[i], b = at[j], y0 = Math.max(a[1], b[1]), y1 = Math.min(a[2], b[2]), size = (b[0] - a[0]) * (y1 - y0); if (y1 > y0 && size > most) { most = size; best = [a[0], y0, b[0], y1]; } }
+  return best;
+}
+// its cut: thickness, the steps around the top, the steps underneath
+const SLAB = { high: 96, crown: [[52, 16], [36, 10], [20, 5]], keel: [[56, 34], [42, 17], [28, 8]], ends: [0, 15] };
+function slab(points, o) {
+  const s = cut(points, o), wide = q => q.reduce((a, [deg, up]) => a + up / Math.tan(deg * Math.PI / 180), 0), core = s.core = clearing(s.poly, Math.max(wide(o.crown), wide(o.keel)) + 0.25 * o.high), each = 1 + o.crown.length + o.keel.length;
+  if (!core) return s;
+  // seen from above it is worked out in upright strips. Light in a strip never gets as far as the sides at the other end, so every strip only knows the sides near it
+  const xs = s.poly.map(p => p[0]), lo = Math.min(...xs) - 1e3, hi = Math.max(...xs) + 1e3, [x0, , x1] = core, cuts = [lo, x0, ...[1, 2, 3].map(i => x0 + (x1 - x0) * i / 4), x1, hi], far = 2 * o.high;
+  s.strips = cuts.slice(1).map((b, i) => {
+    const a = cuts[i], data = new Float32Array(MAXP * 4); data.set(s.data.subarray(0, 8)); let n = 2;
+    s.poly.forEach((p, j) => { const q = s.poly[(j + 1) % s.poly.length]; if (Math.max(p[0], q[0]) > a - far && Math.min(p[0], q[0]) < b + far) { data.set(s.data.subarray((2 + j * each) * 4, (2 + (j + 1) * each) * 4), n * 4); n += each; } });
+    return { a, b, data, n };
+  });
+  return s;
+}
+const lamp = { goal: SUN, look: [0, 0] }, slabs = [];
+class Slab {
+  constructor(box) {
+    this.box = box; this.word = box.querySelector('h1'); this.film = box.querySelector('video'); this.still = new Image(); this.still.src = this.film.poster; this.sun = SUN; this.gaze = [0, 0]; this.s = this.hit = null; slabs.push(this);
+    new IntersectionObserver(l => { this.seen = l[l.length - 1].isIntersecting; if (this.seen) { const go = this.film.play(); if (go) go.catch(() => {}); wake(this); } else this.film.pause(); }, { rootMargin: '60px' }).observe(box);
+    box.addEventListener('click', e => { const r = box.getBoundingClientRect(); this.break(e.clientX - r.left, e.clientY - r.top); });
+  }
+  lay() {
+    const F = parseFloat(getComputedStyle(this.word).fontSize), u = this.u = F / 300, b = this.box.getBoundingClientRect(), side = Math.min(b.left, 90 * u), up = 24 * u, down = 130 * u, dpr = Math.max(1, devicePixelRatio || 1);
+    const x = Math.floor((b.left - side) * dpr) / dpr, y = Math.floor((b.top - up) * dpr) / dpr, w = Math.ceil((Math.min(b.right + side, document.documentElement.clientWidth) - x) * dpr) / dpr, h = Math.ceil((b.bottom + down - y) * dpr) / dpr, d = Math.min(Math.min(dpr, 2), Math.sqrt(3.6e6 / (w * h))) * thrift, at = this.at = [(b.left - x) / u, (b.top - y) / u];
+    const t = this.word.getBoundingClientRect(), k = TILE.letter / F, m = 0.05 * F, n = TILE.size, reach = name => parseFloat(getComputedStyle(this.box).getPropertyValue(name)) * F, base = t.top + 0.932 * F, cols = Math.ceil((t.width + 2 * m) * k / n), rows = Math.ceil((reach('--up') + reach('--down') + 2 * m) * k / n), L = { x: t.left - m, y: base - reach('--up') - m, w: cols * n / k, h: rows * n / k, d: k };
+    const s = this.s = E.open({ ...LOOK, w: w / u, h: h / u, d: d * u, pad: 30, mapScale: 1, drops: 1.9, coarse: 2, crumbs: 1.3, slant: 0.28, gain: 1.1, ends: true, liveBox: [(L.x - x) / u, (L.y - y) / u, L.w / u, L.h / u] });
+    const mask = words(this.word, L), sharp = Math.min(d * 1, 3); this.letters = { mask, cols, rows, map: lay(cols, rows), W: Math.round(L.w * sharp), H: Math.round(L.h * sharp), look: look() };
+    const cv = document.createElement('canvas'); cv.className = 'crystal'; cv.setAttribute('aria-hidden', 'true'); cv.width = s.W; cv.height = s.H; cv.style.cssText = `left:${x - b.left}px;top:${y - b.top}px;width:${w}px;height:${h}px`; if (this.cv) this.cv.remove(); this.cv = cv; this.ctx = cv.getContext('2d'); this.box.append(cv);
+    this.whole = [slab(this.box.dataset.cut.split(',').map(p => { const [px, py] = p.trim().split(/\s+/).map(Number); return [at[0] + px / 100 * b.width / u, at[1] + py / 100 * b.height / u]; }), SLAB)]; this.hit = null; this.frameNo = -1; this.pushed = true;
+    const px = this.whole[0].poly.map(p => p[0]), py = this.whole[0].poly.map(p => p[1]); s.part = [Math.min(...px) - 34, Math.min(...py) - 34, Math.max(...px) - Math.min(...px) + 68, Math.max(...py) - Math.min(...py) + 68];
+  }
+  break(x, y) {
+    if (!this.s || this.hit) return; const r = this.box.getBoundingClientRect(), size = Math.min(0.5 * r.width, 1.05 * r.height) / this.u;
+    this.hit = { t: 0, size, parts: crack(this.whole[0], x / this.u + this.at[0], y / this.u + this.at[1], size, dice(Math.random() * 1e9 | 0), { all: true, bevel: 3, gap: 2.4, slant: 0.09, lean: 0.03 }) }; wake(this);
   }
   follow() {                                           // true while the light is still on its way
-    const turn = near(this.sun, lamp.goal) > 0.003, lean = Math.abs(this.gaze[0] - lamp.look[0]) + Math.abs(this.gaze[1] - lamp.look[1]) > 2, pushed = this.pushed || !!(this.drag && this.drag.far);
+    const turn = near(this.sun, lamp.goal) > 0.003, lean = Math.abs(this.gaze[0] - lamp.look[0]) + Math.abs(this.gaze[1] - lamp.look[1]) > 2, pushed = this.pushed;
     if (turn) this.sun = norm(this.sun.map((a, i) => a + (lamp.goal[i] - a) * 0.09));
     if (lean) this.gaze = this.gaze.map((a, i) => a + (lamp.look[i] - a) * 0.09);
     this.pushed = false; return turn || lean || pushed;
   }
-  now(t) {                                             // the crystals as they lie this moment, and whether any of them is breaking or healing
-    let busy = false;
-    const all = this.gems.flatMap((g, i) => {
-      const b = this.hits[i], o = this.lie(i), still = () => o[0] || o[1] ? moved(g, ...o) : g; if (!b) return [still()];
-      const age = (b.t = b.t || t, t - b.t), back = smooth((age - CRYSTAL.healAfter) / 0.45); if (back >= 1) { this.hits[i] = null; busy = true; return [still()]; }
-      if (age < 0.9 || back > 0) busy = true; return b.parts.map(p => p.settle(spring(age - p.far / b.size * 0.14) * (1 - back)));
-    });
-    return [all, busy];
-  }
-  end() { if (this.s && E) E.close(this.s); this.s = null; this.on = false; this.hits = this.gems.map(() => null); this.box.classList.remove('lit'); }
-}
-class Table extends Loose {
-  constructor(box) {
-    super(box); this.letter = box.querySelector('[data-living]'); this.film = box.querySelector('video'); this.still = new Image(); this.still.src = this.film.poster;
-    const cv = this.cv = document.createElement('canvas'); cv.className = 'crystal'; cv.setAttribute('aria-hidden', 'true'); this.ctx = cv.getContext('2d'); box.append(cv); this.touch(cv);
-  }
-  at(e) { const r = this.box.getBoundingClientRect(); return [(e.clientX - r.left) / (this.u || 1), (e.clientY - r.top) / (this.u || 1)]; }
-  keep(i, [x, y]) { const c = this.gems[i].c; return [clamp(x, 20 - c[0], this.s.w - 20 - c[0]), clamp(y, 20 - c[1], this.s.h - 20 - c[1])]; }
-  lay() {
-    const b = this.box.getBoundingClientRect(), V = this.film.getBoundingClientRect(), word = this.box.querySelector('h1'), u = this.u = parseFloat(getComputedStyle(word).fontSize) / LETTER, d = Math.min(density(2), Math.sqrt(2.6e6 / (b.width * b.height))) * thrift;
-    const s = this.s = E.open({ ...LOOK, w: b.width / u, h: b.height / u, d: d * u, pad: 40, mapScale: 1, drops: 1.9, coarse: 1.35, crumbs: 1.5, slant: 0.28, liveBox: [(V.left - b.left) / u, (V.top - b.top) / u, V.width / u, V.height / u] });
-    this.cv.width = s.W; this.cv.height = s.H; E.page(s, words(word, { x: b.left, y: b.top, w: b.width, h: b.height, d: Math.min(d * 1.5, 4096 / b.width) }));
-    const cx = (V.left + V.width / 2 - b.left) / u, cy = (V.top + V.height / 2 - b.top) / u, list = (innerWidth <= 760 && this.box.dataset.crystalsSmall) || this.box.dataset.crystals;
-    this.gems = list.split(',').map(t => { const [x, y, r, n, seed] = t.trim().split(/\s+/).map(Number); return gem(cx + x, cy + y, r, n, seed); }); if (this.shift.length !== this.gems.length) this.shift = this.gems.map(() => [0, 0]);
-    this.hits = this.gems.map(() => null); this.time = -1; this.pushed = true;
-  }
   step(t) {
     if (!this.seen || document.hidden) return false;
     if (!this.s) { if (!E || off) return false; if (!E.ready) return true; this.lay(); }
-    const s = this.s, v = this.film, [stones, busy] = this.now(t), moving = this.follow() || busy, dt = t - (this.then || t); this.then = t;
+    const s = this.s, v = this.film, dt = t - (this.then || t); this.then = t;
     if (dt > 0 && dt < 0.3) { this.pace = mix(this.pace || 0.016, dt, 0.08); s.slow = this.pace > 0.021; this.late = this.pace > 0.032 ? (this.late || 0) + 1 : 0; if (this.late > 50 && thrift > 0.6) { thrift *= 0.78; this.late = 0; this.pace = 0.016; this.end(); return true; } }
-    const fresh = v.readyState >= 2 ? v.currentTime !== this.time : this.time < 0 && this.still.complete && this.still.naturalWidth > 0;
-    if (fresh) { E.film(s, v.readyState >= 2 ? v : this.still); this.time = v.readyState >= 2 ? v.currentTime : 0; }
-    if (moving || fresh || s.n < 64) { E.frame(s, stones, this.sun, [s.w / 2 + this.gaze[0], s.h / 2 + this.gaze[1], 4200], moving); E.show(s, this.ctx); }
-    if (!this.on && s.n >= 6) { this.on = true; this.box.classList.add('lit'); }
-    return true;
-  }
-}
-
-// ---- 4. a crystal lying on the works, like a paperweight
-// data-weight="x y size sides shape": x and y are a place in the row (0 = left or top, 1 = right or bottom), size is its radius on a laptop screen
-class Weight extends Loose {
-  constructor(row) {
-    const spec = ((innerWidth <= 860 && row.dataset.weightSmall) || row.dataset.weight).trim().split(/\s+/).map(Number);
-    if (getComputedStyle(row).display === 'contents') { row = row.querySelector('.work'); spec[0] = 0.86; spec[1] = 0.7; }      // on a phone there are no rows: it lies on the first work
-    super(row); this.spec = spec; this.shift = [[0, 0]]; this.u = 1;
-    const cv = this.cv = document.createElement('canvas'), grip = this.grip = document.createElement('div'); cv.className = 'crystal'; grip.className = 'grip'; for (const x of [cv, grip]) x.setAttribute('aria-hidden', 'true');
-    this.ctx = cv.getContext('2d'); this.marks = new Map(); row.append(cv, grip); this.touch(grip);
-  }
-  at(e) { const R = this.box.getBoundingClientRect(), h = this.home || [0, 0]; return [e.clientX - R.left - h[0], e.clientY - R.top - h[1]]; }
-  lie() { return [0, 0]; }                             // it always lies in the middle of its own picture: the picture moves with it
-  break(i, p) { super.break(i, [p[0] - this.shift[0][0], p[1] - this.shift[0][1]]); }
-  lay() {
-    const [fx, fy, size, sides, seed] = this.spec, d = this.d = density(2), r = this.r = size * clamp(innerWidth / 1612, 0.44, 1.7), far = Math.ceil(r * 1.2), w = Math.ceil(r * 3.3);
-    this.s = E.open({ ...LOOK, w, h: w, d, pad: 10, mapScale: clamp(120 / r, 0.75, 1.5), drops: 1.9, coarse: 1.35, crumbs: 1.5, slant: 0.1, liveBox: [0, 0, w, w] }); this.cv.width = this.s.W; this.cv.height = this.s.H; this.marks.clear();
-    const R = this.box.getBoundingClientRect(); this.home = [R.width * fx - far, R.height * fy - far]; this.gems = [gem(far, far, r, sides, seed)]; this.hits = [null]; this.place();
-    this.grip.style.clipPath = `polygon(${this.gems[0].poly.map(p => p.map(v => v.toFixed(1) + 'px').join(' ')).join(',')})`;
-  }
-  keep(i, [x, y]) { const R = this.box.getBoundingClientRect(), m = this.r * 1.2; return [clamp(x, -this.home[0] - m * 0.5, R.width - this.home[0] - m * 1.5), clamp(y, -this.home[1] - m * 0.5, R.height - this.home[1] - m * 1.5)]; }
-  place() {                                            // puts it where it lies, exactly on the pixels of the screen, and collects what is under it
-    const R = this.box.getBoundingClientRect(), d = this.d, w = this.s.w, snap = (v, o) => Math.round((v + o) * d) / d - o, x = snap(this.home[0] + this.shift[0][0], R.left), y = snap(this.home[1] + this.shift[0][1], R.top);
-    for (const el of [this.cv, this.grip]) el.style.cssText += `;left:${x}px;top:${y}px;width:${w}px;height:${w}px`;
-    this.spot = [x, y]; this.base = words(this.box, { x: R.left + x, y: R.top + y, w, h: w, d }); this.done = false;
-  }
-  collect() {                                          // true when something under it moved on
-    const R = this.box.getBoundingClientRect(), [X, Y] = this.spot, L = R.left + X, T = R.top + Y, W = this.s.w, list = []; let any = !this.done;
-    for (const a of this.box.querySelectorAll('.work a')) {
-      const b = a.getBoundingClientRect(); if (b.right < L || b.left > L + W || b.bottom < T || b.top > T + W) continue;
-      const films = [...a.querySelectorAll('img, video')].filter(m => m.tagName === 'IMG' ? m.complete && m.naturalWidth : m.readyState >= 2), m = films.pop() || (a.querySelector('video') && this.poster(a.querySelector('video'))); if (!m) continue;
-      const mw = m.videoWidth || m.naturalWidth, mh = m.videoHeight || m.naturalHeight, k = Math.max(b.width / mw, b.height / mh), w = b.width / k / mw, h = b.height / k / mh, key = m.currentTime || 0, fresh = this.marks.get(m) !== key;
-      if (fresh) { this.marks.set(m, key); any = true; } list.push([m, fresh, [(b.left - L) / W, (b.top - T) / W, b.width / W, b.height / W], [(1 - w) / 2, (1 - h) / 2, w, h], 1 / (k * this.d)]);
+    let stones = this.whole, busy = false; const b = this.hit;
+    if (b) {
+      const age = (b.t = b.t || t, t - b.t), back = smooth((age - CRYSTAL.healAfter) / 0.45);
+      if (back >= 1) { this.hit = null; busy = true; } else { stones = b.parts.map(p => p.settle(spring(age - p.far / b.size * 0.14) * (1 - back))); busy = age < 0.9 || back > 0; }
     }
-    if (any) E.under(this.s, this.done ? null : this.base, list); this.done = true; return any;
-  }
-  poster(m) { if (!m.firstPicture) { m.firstPicture = new Image(); m.firstPicture.onload = () => { this.done = false; wake(this); }; m.firstPicture.src = m.poster; } return m.firstPicture.complete ? m.firstPicture : null; }
-  step(t) {
-    if (!this.seen || document.hidden) return false;
-    if (!this.s) { if (!E || off) return false; if (!E.ready) return true; this.lay(); }
-    if (this.drag && this.drag.far) this.place();
-    const s = this.s, busy = this.now(t), moving = this.follow() || busy[1], fresh = this.collect();
-    if (moving || fresh || s.n < 64) { E.frame(s, busy[0], this.sun, [s.w / 2 + this.gaze[0], s.h / 2 + this.gaze[1], 4200], moving); E.show(s, this.ctx); }
-    if (!this.on && s.n >= 6) { this.on = true; this.cv.classList.add('lit'); }
+    const moving = this.follow() || busy, film = v.readyState >= 2, no = film ? Math.floor(v.currentTime * 30) : 0, fresh = no !== this.frameNo && (film || this.still.complete && this.still.naturalWidth > 0);
+    if (fresh) { E.word(s, this.letters, film ? v : this.still); this.frameNo = no; }
+    const eye = [s.w / 2 + this.gaze[0], s.h / 2 + this.gaze[1], 2000];
+    if (moving || s.n < 64) { E.frame(s, stones, this.sun, eye, moving); E.show(s, this.ctx); } else if (fresh || !s.still) { E.rest(s, stones, eye); E.show(s, this.ctx); }
+    if (!this.on && s.n >= 6 && s.live) { this.on = true; this.since = t; this.box.classList.add('lit'); }
+    // like hello: one crack by itself when the page opens, once the tabs are ready. Not on a slow computer, and not later, when somebody is already reading
+    if (this.on && !this.opened && t - this.since > 0.9 && !waiting.size) { this.opened = true; const r = this.box.getBoundingClientRect(); if (CRYSTAL.openingCrack && !b && thrift === 1 && !s.slow && performance.now() < 9000 && r.top > -0.3 * r.height) this.break(r.width * 0.4, r.height * 0.45); }
     return true;
   }
+  end() { if (this.s && E) E.close(this.s); this.s = this.hit = null; this.on = false; this.box.classList.remove('lit'); if (this.cv) this.cv.remove(); this.cv = null; }
 }
 
 // ---- touching things
@@ -685,17 +708,17 @@ document.addEventListener('click', e => {
   setTimeout(() => { if (room) { history.pushState(null, '', to.hash); room.scrollIntoView({ behavior: 'smooth' }); } else location.href = link.href; }, Math.max(60, CRYSTAL.openAfter * 1000 - (since < 1500 ? since : 0)));
 });
 addEventListener('pageshow', e => { if (e.persisted) for (const a of [...alive]) if (a instanceof Plate) { a.end(); alive.delete(a); waiting.add(a.el); wake(polisher); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) loose.forEach(wake); });
-addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const u = e.clientX / innerWidth * 2 - 1, v = e.clientY / innerHeight * 2 - 1; lamp.goal = norm([-0.55 + 0.42 * u, -0.62 + 0.3 * v, 0.85]); lamp.look = [u * 420, v * 260]; for (const l of loose) if (l.seen) wake(l); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) slabs.forEach(wake); });
+addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const u = e.clientX / innerWidth * 2 - 1, v = e.clientY / innerHeight * 2 - 1; lamp.goal = norm([-0.55 + 0.42 * u, -0.62 + 0.3 * v, 0.85]); lamp.look = [u * 200, v * 130]; for (const l of slabs) if (l.seen) wake(l); }, { passive: true });
 
 // ---- start. For the gallery: crystal.break(work, event, picture) breaks the glass over a work and answers false where that is not possible
-window.crystal = { get ready() { return ready(); }, loose, break: (el, e, picture) => { if (!ready()) return false; new Pane(el, e, picture); return true; }, look: el => { if (ready()) nearby.observe(el); }, PLATE, CRYSTAL, Engine, cut, crack, bar, gem, rect, dice, SUN, LOOK };
-if (calm) document.querySelectorAll('.opening video, .home video').forEach(v => { v.autoplay = false; v.pause(); });       // people who asked their computer for less motion get a still letter
+window.crystal = { get ready() { return ready(); }, slabs, break: (el, e, picture) => { if (!ready()) return false; new Pane(el, e, picture); return true; }, look: el => { if (ready()) nearby.observe(el); }, PLATE, CRYSTAL, Engine, cut, crack, bar, slab, SLAB, rect, dice, SUN, LOOK };
+if (calm) document.querySelectorAll('.slab video, .home video').forEach(v => { v.autoplay = false; v.pause(); });       // people who asked their computer for less motion get a still letter
 if (!off) {
   const start = () => {
     if (!engine()) return;
-    document.querySelectorAll('.opening').forEach(b => new Table(b)); document.querySelectorAll('[data-weight]').forEach(b => new Weight(b));
-    let wide = innerWidth, later; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; loose.forEach(l => l.end()); clearTimeout(later); later = setTimeout(() => loose.forEach(wake), 200); for (const p of plates.values()) { p.end(); alive.delete(p); nearby.unobserve(p.el); nearby.observe(p.el); } });
+    document.querySelectorAll('.slab').forEach(b => new Slab(b));
+    let wide = innerWidth, later; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; slabs.forEach(l => l.end()); clearTimeout(later); later = setTimeout(() => slabs.forEach(wake), 200); for (const p of plates.values()) { p.end(); alive.delete(p); nearby.unobserve(p.el); nearby.observe(p.el); } });
     const warm = () => {                               // one tiny plate nobody sees, so the first touch never has to wait
       if (!E || off) return; if (!E.ready) { setTimeout(warm, 60); return; }
       try { const s = E.open({ ...LOOK, w: 40, h: 30, d: 1, mapScale: 1 }); for (let i = 0; i < 2; i++) E.frame(s, [bar(8, 8, 24, 14, 0.2)], SUN, [20, 15, 6000], false); E.show(s, null); E.close(s); document.querySelectorAll('.plate:not([aria-current])').forEach(el => nearby.observe(el)); } catch (err) { console.warn('Crystal is off:', err.message); drop(); }
@@ -703,6 +726,6 @@ if (!off) {
     setTimeout(warm, 60);
   };
   const fonts = document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
-  if (document.querySelector('.opening')) fonts.then(start); else addEventListener('load', () => setTimeout(start, 900));
+  if (document.querySelector('.slab')) fonts.then(start); else addEventListener('load', () => setTimeout(start, 900));
 }
 })();

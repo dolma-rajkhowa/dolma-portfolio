@@ -23,7 +23,7 @@
   <link rel="preload" as="image" href="assets/crystal/plate-s-15.webp" media="(min-resolution: 1.201dppx) and (max-resolution: 1.799dppx)">
   <link rel="preload" as="image" href="assets/crystal/plate-s-20.webp" media="(min-resolution: 1.8dppx) and (max-resolution: 2.599dppx)">
   <link rel="preload" as="image" href="assets/crystal/plate-s-30.webp" media="(min-resolution: 2.6dppx)">
-  <link rel="stylesheet" href="assets/site.css?v=7">
+  <link rel="stylesheet" href="assets/site.css?v=8">
 </head>
 
 <body>
@@ -38,12 +38,15 @@
     </nav>
   </header>
 
-  <!-- The big word. Its last letter is alive, cut out of hello.
-       data-crystals: every crystal is "x y size sides shape", measured from the middle of that letter (a letter is 300 high).
-       Change a number and the crystal moves, grows or gets another shape. data-crystals-small is the same for phones. -->
-  <div class="opening" style="--nudge:.07; --lift:1.7vw" data-crystals="16 -32 200 8 37, 318 108 78 7 91" data-crystals-small="0 -30 196 8 37, -330 250 88 7 91">
-    <h1>résum<span data-living="é">é<video muted loop playsinline autoplay preload="auto" tabindex="-1" aria-hidden="true" poster="assets/letters/hello-e.webp"><source src="assets/letters/hello-e.av1.mp4" type='video/mp4; codecs="av01.0.04M.08"'><source src="assets/letters/hello-e.mp4" type='video/mp4; codecs="avc1.640028"'></video></span></h1>
-    <picture class="stones"><source media="(max-width: 760px)" srcset="assets/crystal/hello-e-small.webp"><img class="stones" src="assets/crystal/hello-e.webp" alt=""></picture>
+  <!-- the big word: alive like hello, under one long crystal.
+       style: the numbers measure the word, 1 is the size of its letters: long = its width, left = the white in front of it, up and down = how far it reaches.
+       data-cut: the corners of the crystal, clockwise, each one as "percent from the left, percent from the top". Move a corner and the crystal is cut anew -->
+  <div class="opening">
+    <div class="slab" style="--long:2.996; --left:0.07; --up:0.729; --down:0.015; --rim:.19" data-cut="0 42, 4 4, 30 -5, 79 -2, 97 10, 100 58, 95.5 95, 70 104, 24 103, 3 90">
+      <h1>résumé</h1>
+      <picture><source media="(max-width: 760px)" srcset="assets/crystal/resume-small.webp"><img src="assets/crystal/resume.webp" alt="" fetchpriority="high"></picture>
+      <video src="assets/letters/tiles.mp4" poster="assets/letters/tiles.webp" muted loop playsinline preload="auto" tabindex="-1" aria-hidden="true"></video>
+    </div>
   </div>
 
   <main class="wall">
@@ -181,7 +184,7 @@
       </div>
     </section>
 
-    <footer class="foot" data-weight=".252 .2 64 7 23" data-weight-small=".62 .1 72 7 23">
+    <footer class="foot">
       <a class="say" style="--nudge:.034" href="mailto:dolmarajkhowa@gmail.com">say hello</a>
       <div>
         <p>dolma rajkhowa, mumbai<br>
@@ -197,6 +200,6 @@
   </main>
 
   <script src="assets/hello-look.js"></script>
-  <script src="assets/crystal.js?v=7"></script>
+  <script src="assets/crystal.js?v=8"></script>
 </body>
 </html>
