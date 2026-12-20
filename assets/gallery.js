@@ -92,7 +92,7 @@ const show = i => {
     } else full.decode().then(swap, () => {});
   }
 
-  const room = a.closest('.room').querySelector('h2').textContent, note = a.parentNode.querySelector('figcaption');
+  const here = a.closest('.room'), room = 'quiet' in here.dataset ? '' : here.querySelector('h2').textContent, note = a.parentNode.querySelector('figcaption');
   name.textContent = note ? note.firstChild.textContent.trim() + (note.querySelector('span') ? ', ' + note.querySelector('span').textContent : '') : room;
 };
 const open = a => {

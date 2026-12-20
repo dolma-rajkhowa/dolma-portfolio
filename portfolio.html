@@ -23,7 +23,7 @@
   <link rel="preload" as="image" href="assets/crystal/plate-s-15.webp" media="(min-resolution: 1.201dppx) and (max-resolution: 1.799dppx)">
   <link rel="preload" as="image" href="assets/crystal/plate-s-20.webp" media="(min-resolution: 1.8dppx) and (max-resolution: 2.599dppx)">
   <link rel="preload" as="image" href="assets/crystal/plate-s-30.webp" media="(min-resolution: 2.6dppx)">
-  <link rel="stylesheet" href="assets/site.css?v=9">
+  <link rel="stylesheet" href="assets/site.css?v=10">
 </head>
 
 <body>
@@ -41,11 +41,17 @@
       m     its width on a phone: 4 = the full width, 2 = half
 
     To change a work: swap the small file (assets/wall/...) and the full file (the href, which opens on a click).
-    To change its caption: the words in <figcaption>. The grey part is inside <span>.
+    To change its caption: the words in <figcaption>. The grey part is inside <span>. No <figcaption>, no words: that is how the posters hang.
   -->
 
   <header class="top">
-    <a class="home" href="index.html" aria-label="hello, back to the first page"><video muted loop playsinline autoplay preload="auto" tabindex="-1" aria-hidden="true" poster="assets/letters/hello-mini.webp"><source src="assets/letters/hello-mini.av1.mp4" type='video/mp4; codecs="av01.0.04M.08"'><source src="assets/letters/hello-mini.mp4" type='video/mp4; codecs="avc1.640028"'></video></a>
+    <a class="home" href="index.html" aria-label="home">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <g class="puff"><path d="M0 4.4C-3 2.2-4.8.6-4.8-1.7A2.5 2.5 0 0 1 0-2.7 2.5 2.5 0 0 1 4.8-1.7C4.8.6 3 2.2 0 4.4Z" fill="#f2243f"/><path d="M0 4.4C-3 2.2-4.8.6-4.8-1.7A2.5 2.5 0 0 1 0-2.7 2.5 2.5 0 0 1 4.8-1.7C4.8.6 3 2.2 0 4.4Z" fill="#f5dd1e"/><path d="M0 4.4C-3 2.2-4.8.6-4.8-1.7A2.5 2.5 0 0 1 0-2.7 2.5 2.5 0 0 1 4.8-1.7C4.8.6 3 2.2 0 4.4Z" fill="#3a2bff"/></g>
+        <path class="leg" d="M23 51v10h-5"/><path class="leg" d="M41 51v10h5"/>
+        <g class="body"><rect x="43" y="5" width="8" height="18" rx="2.5"/><path d="M28.2 7.6a5.7 5.7 0 0 1 7.6 0L59 28.4a2.7 2.7 0 0 1-1.8 4.7H54V49a4.5 4.5 0 0 1-4.5 4.5h-35A4.5 4.5 0 0 1 10 49V33.1H6.8A2.7 2.7 0 0 1 5 28.4Z"/><g fill="#fff"><ellipse class="eye" cx="24" cy="34.5" rx="3.1" ry="4.2"/><ellipse class="eye" cx="40" cy="34.5" rx="3.1" ry="4.2"/><path d="M26.3 42.6h11.4a5.7 5.7 0 0 1-11.4 0Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></g><g fill="#ff6fb5"><circle cx="17.2" cy="42" r="3"/><circle cx="46.8" cy="42" r="3"/></g></g>
+      </svg>
+    </a>
     <p class="name">dolma rajkhowa</p>
     <nav aria-label="pages">
       <a class="plate" href="portfolio.html" aria-current="page"><span>portfolio</span></a>
@@ -54,16 +60,7 @@
     </nav>
   </header>
 
-  <!-- the big word: alive like hello, under one long crystal.
-       style: the numbers measure the word, 1 is the size of its letters: long = its width, left = the white in front of it, up and down = how far it reaches.
-       data-cut: the corners of the crystal, clockwise, each one as "percent from the left, percent from the top". Move a corner and the crystal is cut anew -->
-  <div class="opening">
-    <div class="slab" style="--long:3.096; --left:0.055; --up:0.732; --down:0.218" data-cut="0 55, 3 9, 22 -2, 70 -4, 96 6, 100 46, 97 92, 76 103, 28 102, 4 94">
-      <h1>portfolio</h1>
-      <picture><source media="(max-width: 760px)" srcset="assets/crystal/portfolio-small.webp"><img src="assets/crystal/portfolio.webp" alt="" fetchpriority="high"></picture>
-      <video src="assets/letters/tiles.mp4" poster="assets/letters/tiles.webp" muted loop playsinline preload="auto" tabindex="-1" aria-hidden="true"></video>
-    </div>
-  </div>
+  <h1 class="big" style="--nudge:0.055; --tail:.175">po<span style="letter-spacing:-.007em">r</span>tfolio</h1>
 
   <main class="wall">
 
@@ -165,48 +162,45 @@
       </div>
     </section>
 
-    <section class="room" id="posters">
+    <section class="room" id="posters" data-quiet>
       <div class="room-head">
         <h2 style="--nudge:0.055">posters</h2>
-        <div>
-          <p>posters, menus and posts for restaurants, hotels, clothes, rugs and climate reports. the weaving and the eco printing ones are for workshops.</p>
-        </div>
       </div>
       <div class="hang">
         <div class="row">
-          <figure class="work" style="--a:0.7073; --m:4"><a href="assets/poster_tamil_nadu.jpg"><img src="assets/wall/poster_tamil_nadu.webp" srcset="assets/wall/poster_tamil_nadu.webp 1150w, assets/poster_tamil_nadu.jpg 1839w" sizes="(max-width: 860px) 100vw, 29vw" width="1150" height="1626" loading="lazy" decoding="async" alt="Cover: Tamil Nadu, from science to policy to practice. Big dark letters over a pale green map"></a><figcaption>tamil nadu, from science to policy to practice <span>cover, climate trends</span></figcaption></figure>
-          <figure class="work" style="--a:0.8000; --m:2"><a href="assets/poster_weaving.jpg"><img src="assets/wall/poster_weaving.webp" width="1080" height="1350" loading="lazy" decoding="async" alt="Poster: weaving workshop, a glitched woven pattern in red and black"></a><figcaption>weaving workshop <span>poster</span></figcaption></figure>
-          <figure class="work" style="--a:0.8000; --m:2"><a href="assets/poster_eco_printing.jpg"><img src="assets/wall/poster_eco_printing.webp" width="1080" height="1350" loading="lazy" decoding="async" alt="Poster: eco printing workshop, a glowing leaf print on dark green"></a><figcaption>eco printing workshop <span>poster</span></figcaption></figure>
+          <figure class="work" style="--a:0.7073; --m:4"><a href="assets/poster_tamil_nadu.jpg"><img src="assets/wall/poster_tamil_nadu.webp" srcset="assets/wall/poster_tamil_nadu.webp 1150w, assets/poster_tamil_nadu.jpg 1839w" sizes="(max-width: 860px) 100vw, 29vw" width="1150" height="1626" loading="lazy" decoding="async" alt="Cover: Tamil Nadu, from science to policy to practice. Big dark letters over a pale green map"></a></figure>
+          <figure class="work" style="--a:0.8000; --m:2"><a href="assets/poster_weaving.jpg"><img src="assets/wall/poster_weaving.webp" width="1080" height="1350" loading="lazy" decoding="async" alt="Poster: weaving workshop, a glitched woven pattern in red and black"></a></figure>
+          <figure class="work" style="--a:0.8000; --m:2"><a href="assets/poster_eco_printing.jpg"><img src="assets/wall/poster_eco_printing.webp" width="1080" height="1350" loading="lazy" decoding="async" alt="Poster: eco printing workshop, a glowing leaf print on dark green"></a></figure>
         </div>
         <div class="row">
-          <figure class="work" style="--a:1.7774; --m:4"><a href="assets/poster_sensing_the_invisible.jpg"><img src="assets/wall/poster_sensing_the_invisible.webp" width="1900" height="1069" loading="lazy" decoding="async" alt="Pitch cover: sensing the invisible, on green glitched lines"></a><figcaption>sensing the invisible <span>visual pitch, green shift 2026</span></figcaption></figure>
-          <figure class="work" style="--a:0.7072; --m:4"><a href="assets/poster_heat_emergency.jpg"><img src="assets/wall/poster_heat_emergency.webp" srcset="assets/wall/poster_heat_emergency.webp 1000w, assets/poster_heat_emergency.jpg 1414w" sizes="(max-width: 860px) 100vw, 27vw" width="1000" height="1414" loading="lazy" decoding="async" alt="White paper cover: India’s heat emergency, June 2025, in teal and orange"></a><figcaption>india’s heat emergency <span>white paper cover, climate trends</span></figcaption></figure>
+          <figure class="work" style="--a:1.7774; --m:4"><a href="assets/poster_sensing_the_invisible.jpg"><img src="assets/wall/poster_sensing_the_invisible.webp" width="1900" height="1069" loading="lazy" decoding="async" alt="Pitch cover: sensing the invisible, on green glitched lines"></a></figure>
+          <figure class="work" style="--a:0.7072; --m:4"><a href="assets/poster_heat_emergency.jpg"><img src="assets/wall/poster_heat_emergency.webp" srcset="assets/wall/poster_heat_emergency.webp 1000w, assets/poster_heat_emergency.jpg 1414w" sizes="(max-width: 860px) 100vw, 27vw" width="1000" height="1414" loading="lazy" decoding="async" alt="White paper cover: India’s heat emergency, June 2025, in teal and orange"></a></figure>
         </div>
         <div class="row">
-          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_halloween_orange.jpg"><img src="assets/wall/poster_halloween_orange.webp" srcset="assets/wall/poster_halloween_orange.webp 900w, assets/poster_halloween_orange.jpg 1080w" sizes="(max-width: 860px) 50vw, 24vw" width="900" height="1600" loading="lazy" decoding="async" alt="Poster: Musaafer halloween dinner buffet, an orange arch over a table of food and pumpkins"></a><figcaption>halloween dinner buffet <span>musaafer, in orange</span></figcaption></figure>
-          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_halloween_blue.jpg"><img src="assets/wall/poster_halloween_blue.webp" srcset="assets/wall/poster_halloween_blue.webp 900w, assets/poster_halloween_blue.jpg 1080w" sizes="(max-width: 860px) 50vw, 24vw" width="900" height="1600" loading="lazy" decoding="async" alt="The same halloween poster in midnight blue"></a><figcaption>halloween dinner buffet <span>musaafer, in blue</span></figcaption></figure>
-          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_history_of_food.jpg"><img src="assets/wall/poster_history_of_food.webp" srcset="assets/wall/poster_history_of_food.webp 900w, assets/poster_history_of_food.jpg 1080w" sizes="(max-width: 860px) 50vw, 24vw" width="900" height="1600" loading="lazy" decoding="async" alt="Poster: Musaafer history of food brunch, dishes on old paper"></a><figcaption>history of food brunch <span>musaafer</span></figcaption></figure>
-          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_street_food.jpg"><img src="assets/wall/poster_street_food.webp" srcset="assets/wall/poster_street_food.webp 900w, assets/poster_street_food.jpg 1080w" sizes="(max-width: 860px) 50vw, 24vw" width="900" height="1600" loading="lazy" decoding="async" alt="Poster: Musaafer international street food festival, a collage of landmarks and snacks"></a><figcaption>international street food festival <span>musaafer</span></figcaption></figure>
+          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_halloween_orange.jpg"><img src="assets/wall/poster_halloween_orange.webp" srcset="assets/wall/poster_halloween_orange.webp 900w, assets/poster_halloween_orange.jpg 1080w" sizes="(max-width: 860px) 50vw, 24vw" width="900" height="1600" loading="lazy" decoding="async" alt="Poster: Musaafer halloween dinner buffet, an orange arch over a table of food and pumpkins"></a></figure>
+          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_halloween_blue.jpg"><img src="assets/wall/poster_halloween_blue.webp" srcset="assets/wall/poster_halloween_blue.webp 900w, assets/poster_halloween_blue.jpg 1080w" sizes="(max-width: 860px) 50vw, 24vw" width="900" height="1600" loading="lazy" decoding="async" alt="The same halloween poster in midnight blue"></a></figure>
+          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_history_of_food.jpg"><img src="assets/wall/poster_history_of_food.webp" srcset="assets/wall/poster_history_of_food.webp 900w, assets/poster_history_of_food.jpg 1080w" sizes="(max-width: 860px) 50vw, 24vw" width="900" height="1600" loading="lazy" decoding="async" alt="Poster: Musaafer history of food brunch, dishes on old paper"></a></figure>
+          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_street_food.jpg"><img src="assets/wall/poster_street_food.webp" srcset="assets/wall/poster_street_food.webp 900w, assets/poster_street_food.jpg 1080w" sizes="(max-width: 860px) 50vw, 24vw" width="900" height="1600" loading="lazy" decoding="async" alt="Poster: Musaafer international street food festival, a collage of landmarks and snacks"></a></figure>
         </div>
         <div class="row" style="--at:3; --wide:10">
-          <figure class="work" style="--a:2.4044; --m:4"><a href="assets/poster_kikkoman.jpg"><img src="assets/wall/poster_kikkoman.webp" srcset="assets/wall/poster_kikkoman.webp 2200w, assets/poster_kikkoman.jpg 2600w" sizes="(max-width: 860px) 100vw, 79vw" width="2200" height="915" loading="lazy" decoding="async" alt="Three carousel slides on orange: one long bottle of Kikkoman soy sauce runs across all of them"></a><figcaption>swipe if you take your chinese food seriously <span>carousel, kikkoman</span></figcaption></figure>
+          <figure class="work" style="--a:2.4044; --m:4"><a href="assets/poster_kikkoman.jpg"><img src="assets/wall/poster_kikkoman.webp" srcset="assets/wall/poster_kikkoman.webp 2200w, assets/poster_kikkoman.jpg 2600w" sizes="(max-width: 860px) 100vw, 79vw" width="2200" height="915" loading="lazy" decoding="async" alt="Three carousel slides on orange: one long bottle of Kikkoman soy sauce runs across all of them"></a></figure>
         </div>
         <div class="row" style="--at:1; --wide:11">
-          <figure class="work" style="--a:0.7072; --m:2"><a href="assets/poster_bengali_menu_cover.jpg"><img src="assets/wall/poster_bengali_menu_cover.webp" srcset="assets/wall/poster_bengali_menu_cover.webp 1000w, assets/poster_bengali_menu_cover.jpg 1414w" sizes="(max-width: 860px) 50vw, 24vw" width="1000" height="1414" loading="lazy" decoding="async" alt="Menu cover: Bengali pop up menu, a wreath of red leaves and two tigers"></a><figcaption>bengali pop up menu <span>sorozaie</span></figcaption></figure>
-          <figure class="work" style="--a:0.7072; --m:2"><a href="assets/poster_bengali_menu_inside.jpg"><img src="assets/wall/poster_bengali_menu_inside.webp" srcset="assets/wall/poster_bengali_menu_inside.webp 1000w, assets/poster_bengali_menu_inside.jpg 1414w" sizes="(max-width: 860px) 50vw, 24vw" width="1000" height="1414" loading="lazy" decoding="async" alt="Inside the menu: thali and à la carte on dark red"></a><figcaption>the thalis <span>inside the menu</span></figcaption></figure>
-          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_casa_rugs.jpg"><img src="assets/wall/poster_casa_rugs.webp" width="720" height="1280" loading="lazy" decoding="async" alt="Story: a terracotta rug drawn like a postage stamp"></a><figcaption>cocoon fine rugs × casa carigar <span>story</span></figcaption></figure>
-          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_sushi_brunch.jpg"><img src="assets/wall/poster_sushi_brunch.webp" srcset="assets/wall/poster_sushi_brunch.webp 850w, assets/poster_sushi_brunch.jpg 1080w" sizes="(max-width: 860px) 50vw, 19vw" width="850" height="1511" loading="lazy" decoding="async" alt="Poster: unlimited sushi and dim sum brunch at Hyatt Centric"></a><figcaption>unlimited sushi &amp; dim sum brunch <span>hyatt centric</span></figcaption></figure>
+          <figure class="work" style="--a:0.7072; --m:2"><a href="assets/poster_bengali_menu_cover.jpg"><img src="assets/wall/poster_bengali_menu_cover.webp" srcset="assets/wall/poster_bengali_menu_cover.webp 1000w, assets/poster_bengali_menu_cover.jpg 1414w" sizes="(max-width: 860px) 50vw, 24vw" width="1000" height="1414" loading="lazy" decoding="async" alt="Menu cover: Bengali pop up menu, a wreath of red leaves and two tigers"></a></figure>
+          <figure class="work" style="--a:0.7072; --m:2"><a href="assets/poster_bengali_menu_inside.jpg"><img src="assets/wall/poster_bengali_menu_inside.webp" srcset="assets/wall/poster_bengali_menu_inside.webp 1000w, assets/poster_bengali_menu_inside.jpg 1414w" sizes="(max-width: 860px) 50vw, 24vw" width="1000" height="1414" loading="lazy" decoding="async" alt="Inside the menu: thali and à la carte on dark red"></a></figure>
+          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_casa_rugs.jpg"><img src="assets/wall/poster_casa_rugs.webp" width="720" height="1280" loading="lazy" decoding="async" alt="Story: a terracotta rug drawn like a postage stamp"></a></figure>
+          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_sushi_brunch.jpg"><img src="assets/wall/poster_sushi_brunch.webp" srcset="assets/wall/poster_sushi_brunch.webp 850w, assets/poster_sushi_brunch.jpg 1080w" sizes="(max-width: 860px) 50vw, 19vw" width="850" height="1511" loading="lazy" decoding="async" alt="Poster: unlimited sushi and dim sum brunch at Hyatt Centric"></a></figure>
         </div>
         <div class="row" style="--at:2; --wide:11">
-          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/poster_namah_postcards.jpg"><img src="assets/wall/poster_namah_postcards.webp" width="1200" height="1200" loading="lazy" decoding="async" alt="Post: a photo of a man by a blue bay, clipped to a note like a postcard"></a><figcaption>postcards from the explorer range <span>post, house of namah</span></figcaption></figure>
-          <figure class="work" style="--a:0.8000; --m:2"><a href="assets/poster_namah_edit.jpg"><img src="assets/wall/poster_namah_edit.webp" width="1000" height="1250" loading="lazy" decoding="async" alt="Post: two men in knitted polos, one black, one cream"></a><figcaption>the edit that does everything <span>house of namah</span></figcaption></figure>
-          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_namah_shirt.jpg"><img src="assets/wall/poster_namah_shirt.webp" width="720" height="1280" loading="lazy" decoding="async" alt="Story: a man in a pale yellow shirt on a dune"></a><figcaption>the shirt you didn’t know you needed <span>story, house of namah</span></figcaption></figure>
+          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/poster_namah_postcards.jpg"><img src="assets/wall/poster_namah_postcards.webp" width="1200" height="1200" loading="lazy" decoding="async" alt="Post: a photo of a man by a blue bay, clipped to a note like a postcard"></a></figure>
+          <figure class="work" style="--a:0.8000; --m:2"><a href="assets/poster_namah_edit.jpg"><img src="assets/wall/poster_namah_edit.webp" width="1000" height="1250" loading="lazy" decoding="async" alt="Post: two men in knitted polos, one black, one cream"></a></figure>
+          <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_namah_shirt.jpg"><img src="assets/wall/poster_namah_shirt.webp" width="720" height="1280" loading="lazy" decoding="async" alt="Story: a man in a pale yellow shirt on a dune"></a></figure>
         </div>
         <div class="row">
-          <figure class="work" style="--a:0.8000; --m:2"><a href="assets/poster_heart_shape.jpg"><img src="assets/wall/poster_heart_shape.webp" srcset="assets/wall/poster_heart_shape.webp 900w, assets/poster_heart_shape.jpg 1080w" sizes="(max-width: 860px) 50vw, 20vw" width="900" height="1125" loading="lazy" decoding="async" alt="Post: a heart shaped diamond on a cream postage stamp"></a><figcaption>why the heart shape is one of the hardest cuts <span>post</span></figcaption></figure>
-          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/poster_lavender.jpg"><img src="assets/wall/poster_lavender.webp" width="1000" height="1000" loading="lazy" decoding="async" alt="Post: a glowing diffuser and lavender oil next to a bed"></a><figcaption>why lavender belongs by your bed <span>post, n’chant</span></figcaption></figure>
-          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/poster_avoca.jpg"><img src="assets/wall/poster_avoca.webp" width="1000" height="1000" loading="lazy" decoding="async" alt="Ad: a green bottle of Avoca oil on a table, a hand dips bread"></a><figcaption>you don’t have to eat around the oil anymore <span>ad, avoca</span></figcaption></figure>
-          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/poster_welcome.jpg"><img src="assets/wall/poster_welcome.webp" width="1000" height="1000" loading="lazy" decoding="async" alt="Post: a welcome note for a new colleague at Fairfield by Marriott"></a><figcaption>welcome to the team <span>post, fairfield by marriott</span></figcaption></figure>
+          <figure class="work" style="--a:0.8000; --m:2"><a href="assets/poster_heart_shape.jpg"><img src="assets/wall/poster_heart_shape.webp" srcset="assets/wall/poster_heart_shape.webp 900w, assets/poster_heart_shape.jpg 1080w" sizes="(max-width: 860px) 50vw, 20vw" width="900" height="1125" loading="lazy" decoding="async" alt="Post: a heart shaped diamond on a cream postage stamp"></a></figure>
+          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/poster_lavender.jpg"><img src="assets/wall/poster_lavender.webp" width="1000" height="1000" loading="lazy" decoding="async" alt="Post: a glowing diffuser and lavender oil next to a bed"></a></figure>
+          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/poster_avoca.jpg"><img src="assets/wall/poster_avoca.webp" width="1000" height="1000" loading="lazy" decoding="async" alt="Ad: a green bottle of Avoca oil on a table, a hand dips bread"></a></figure>
+          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/poster_welcome.jpg"><img src="assets/wall/poster_welcome.webp" width="1000" height="1000" loading="lazy" decoding="async" alt="Post: a welcome note for a new colleague at Fairfield by Marriott"></a></figure>
         </div>
       </div>
     </section>
@@ -324,14 +318,14 @@
           <a href="tel:+918368118218">+91 8368118218</a></p>
         <nav class="row-of-plates" aria-label="where to go next">
           <a class="plate" href="resume.html"><span>résumé</span></a>
-          <a class="plate" href="index.html"><span>back to hello</span></a>
+          <a class="plate" href="index.html"><span><img src="assets/home.svg" width="64" height="64" alt="">home</span></a>
         </nav>
       </div>
     </footer>
   </main>
 
   <script src="assets/hello-look.js"></script>
-  <script src="assets/crystal.js?v=9"></script>
-  <script src="assets/gallery.js?v=9"></script>
+  <script src="assets/crystal.js?v=10"></script>
+  <script src="assets/gallery.js?v=10"></script>
 </body>
 </html>

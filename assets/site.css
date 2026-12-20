@@ -46,6 +46,7 @@ ul { list-style: none; }
 }
 .plate.lit::before { visibility: hidden; }
 .plate > span { position: relative; top: -.13em; }              /* in the middle of the crystal, not of the line */
+.plate img { display: inline-block; width: 1.4em; height: 1.4em; margin: -.5em .4em -.5em -.13em; vertical-align: .115em; }
 .plate.lit > span { opacity: 0; }                           /* the word is drawn inside the crystal while the light moves */
 .crystal { position: absolute; z-index: 1; pointer-events: none; }
 .plate[aria-current] { cursor: default; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .42em; } .plate[aria-current]::before { display: none; }       /* the page you are on needs no button */
@@ -59,21 +60,26 @@ ul { list-style: none; }
 .row-of-plates { display: flex; flex-wrap: wrap; gap: 20px 18px; }
 
 /* ------------------------------------------------------------------ the top of the inner pages */
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(18px, 1.64vw, 34px) var(--edge) 0; overflow-x: clip; }
-.home { display: block; width: 110px; flex: none; }          /* the small living hello is the way home */
-.home video { aspect-ratio: 264 / 96; }
-.top .name { flex: 1; padding-left: clamp(6px, .8vw, 22px); }
+.top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(18px, 1.64vw, 34px) var(--edge) 0; overflow-x: clip; }
+.home { display: block; width: 56px; margin-left: -4px; flex: none; color: var(--ink); -webkit-tap-highlight-color: transparent; }          /* the little house is the way home */
+.home svg { display: block; width: 100%; height: auto; overflow: visible; fill: currentColor; }
+.home .leg { fill: none; stroke: currentColor; stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
+.home .eye { transform-box: fill-box; transform-origin: center; animation: blink 6s infinite; }
+.home .puff path { opacity: 0; }
+.home .body { transform-origin: 32px 53px; }
+.home:is(:hover, :focus-visible, :active) .body { animation: waddle .6s ease-in-out infinite; }       /* it sees you and starts walking */
+.home:is(:hover, :focus-visible, :active) .leg { animation: step .6s ease-in-out infinite; } .home .leg + .leg { animation-delay: -.3s !important; }
+.home:is(:hover, :focus-visible, :active) .eye + .eye { animation: none; transform: scaleY(.18); }
+.home:is(:hover, :focus-visible, :active) .puff path { animation: puff 1.5s ease-out infinite; } .home .puff path:nth-child(2) { animation-delay: .5s !important; } .home .puff path:nth-child(3) { animation-delay: 1s !important; }
+@keyframes blink { 0%, 96%, 100% { transform: none; } 98% { transform: scaleY(.1); } }
+@keyframes waddle { 0%, 100% { transform: rotate(-5deg); } 25%, 75% { transform: translateY(-2.5px); } 50% { transform: rotate(5deg); } }
+@keyframes step { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-5px); } }
+@keyframes puff { 0% { opacity: 0; transform: translate(47px, 4px) scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(54px, -22px) scale(1.25) rotate(14deg); } }
+.top .name { flex: 1; padding-left: clamp(6px, .8vw, 22px); position: relative; top: -.09em; }
 .top nav { display: flex; align-items: center; gap: 18px; }
 
-/* ------------------------------------------------------------------ the opening: the big word, alive like hello, under one long crystal
-   The crystal is as wide as the page. The word gets the size that fits into it, and the crystal the height of the word.
-   --side and --rim: how much crystal there is around the word (1 = the size of its letters) */
-.opening { container-type: inline-size; margin: clamp(22px, 2.5vw, 52px) var(--edge) 0; }
-.slab { --side: .29; --rim: .14; --size: calc(100cqw / (var(--long) + 2 * var(--side))); position: relative; height: calc((var(--up) + var(--down) + 2 * var(--rim)) * var(--size)); margin-bottom: calc(.28 * var(--size)); cursor: pointer; -webkit-tap-highlight-color: transparent; }        /* under it: room for its shadow */
-.slab h1 { position: absolute; left: calc((var(--side) - var(--left)) * var(--size)); top: calc((var(--rim) + var(--up) - .932) * var(--size)); font-size: var(--size); line-height: 1; letter-spacing: -.045em; white-space: nowrap; }
-.slab img { position: absolute; z-index: 1; left: -2.6%; top: calc(-.08 * var(--size)); width: 105.2%; max-width: none; height: calc(100% + .51 * var(--size)); pointer-events: none; }        /* the crystal at rest, until the real one is ready */
-.slab video { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }        /* her tiles. the word is woven from them in crystal.js */
-.slab .crystal { opacity: 0; } .slab.lit .crystal { opacity: 1; } .slab.lit img { visibility: hidden; }
+/* ------------------------------------------------------------------ the big word at the top */
+.big { margin: clamp(10px, 1.8vw, 44px) var(--edge) clamp(26px, 2.9vw, 64px); padding-bottom: calc(1em * var(--tail, 0)); font-size: clamp(84px, 20vw, 520px); line-height: .95; letter-spacing: -.05em; text-indent: calc(-1em * var(--nudge)); white-space: nowrap; }        /* --nudge: the white in front of its first letter, --tail: how far a p reaches down */
 
 /* ------------------------------------------------------------------ the portfolio */
 .wall { padding: 0 var(--edge); overflow-x: clip; }
@@ -155,13 +161,13 @@ ul { list-style: none; }
 @media (min-width: 2100px) {
   .plate { --cut: .83; --out: 31px; --side: 74px; --end: 54px; height: 56px; padding: 0 27px; font-size: 23px; }
   .plate.large { --cut: 1.36; --out: 51px; --side: 118px; --end: 84px; height: 92px; padding: 0 46px; font-size: 43px; }
-  .home { width: 148px; } .top nav, .row-of-plates { gap: 24px; } .band nav { gap: 32px; }
+  .home { width: 72px; margin-left: -5px; } .top .name { top: -.14em; } .top nav, .row-of-plates { gap: 24px; } .band nav { gap: 32px; }
 }
 
 /* ------------------------------------------------------------------ small screens */
 @media (max-width: 1100px) { .band nav { gap: 18px; } .plate.large { --cut: .85; --out: 32px; --side: 74px; --end: 53px; height: 58px; padding: 0 28px; font-size: 26px; } }
 @media (max-width: 860px) {
-  .home { width: 92px; }
+  .home { width: 50px; } .top .name { top: -.18em; }
   .top nav { gap: 12px; }
   .top .plate { height: 38px; padding: 0 14px; font-size: 16px; --cut: .56; --out: 21px; --side: 50px; --end: 36px; }
   .row-of-plates { gap: 18px 14px; }
@@ -176,7 +182,8 @@ ul { list-style: none; }
   .work { grid-column: span var(--m, 4); }
 }
 @media (max-width: 680px) {
-  .home { width: 84px; }
+  .home { width: 46px; margin-left: -3px; }
+  .big { font-size: calc((100vw - 2 * var(--edge)) / 3.1); }        /* on a phone the word portfolio goes from margin to margin */
   .top .name, .top .plate[aria-current] { display: none; }
   .band { flex-direction: column; align-items: stretch; gap: 22px; }
   .band nav { justify-content: flex-start; gap: 18px; }
@@ -186,7 +193,7 @@ ul { list-style: none; }
 @media (max-width: 350px) { .plate.large { padding: 0 20px; font-size: 24px; } .band nav { gap: 14px; } }
 @media (max-height: 620px) { .hint { display: none; } }
 @media (max-height: 430px) { .band p { font-size: 15px; line-height: 1.35; } .band { flex-direction: row; align-items: flex-end; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
 @media (forced-colors: active) { .plate { border: 1px solid; } .plate::before { display: none; } }
 
 /* printing the résumé, or saving it as a pdf */
@@ -194,14 +201,13 @@ ul { list-style: none; }
   @page { margin: 14mm 15mm; }
   :root { --edge: 0px; --gap: 6mm; --title: 15pt; --text: 9.6pt; --small: 8pt; }
   body { line-height: 1.38; }
-  .top, .foot, .row-of-plates, .slab .crystal, .slab picture, .slab video { display: none; }
-  .opening { margin: 0; container-type: normal; } .slab { height: auto; }
-  .slab h1 { position: static; font-size: 26pt; }
-  .slab h1::before { content: 'dolma rajkhowa, '; }
+  .top, .foot, .row-of-plates { display: none; }
+  .big { margin: 0; font-size: 26pt; text-indent: 0; }
+  .big::before { content: 'dolma rajkhowa, '; }
   .part { display: grid; margin-top: 7mm; padding-top: 2.5mm; border-top-width: .6pt; }
-  .part h2 { position: static; line-height: 1.05; letter-spacing: -.03em; grid-column: 1 / span 3; }
+  .part h2 { position: static; margin-left: 0; line-height: 1.05; letter-spacing: -.03em; grid-column: 1 / span 3; }
   .part > div { grid-column: 4 / span 9; margin: 0; }
-  .job, .facts { display: grid; break-inside: avoid; } .facts { gap: 1mm 6mm; } .contact { margin-top: 3mm; }
+  .job, .facts { display: grid; break-inside: avoid; } .facts { gap: 1mm 6mm; } .facts dd + dt { margin-top: 0; } .contact { margin-top: 3mm; }
   .job + .job { margin-top: 3.5mm; padding-top: 2.5mm; border-top-width: .4pt; }
   .job ul { margin: 0; } .job li + li { margin-top: .15em; }
 }

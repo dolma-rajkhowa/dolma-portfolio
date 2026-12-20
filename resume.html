@@ -23,13 +23,19 @@
   <link rel="preload" as="image" href="assets/crystal/plate-s-15.webp" media="(min-resolution: 1.201dppx) and (max-resolution: 1.799dppx)">
   <link rel="preload" as="image" href="assets/crystal/plate-s-20.webp" media="(min-resolution: 1.8dppx) and (max-resolution: 2.599dppx)">
   <link rel="preload" as="image" href="assets/crystal/plate-s-30.webp" media="(min-resolution: 2.6dppx)">
-  <link rel="stylesheet" href="assets/site.css?v=9">
+  <link rel="stylesheet" href="assets/site.css?v=10">
 </head>
 
 <body>
 
   <header class="top">
-    <a class="home" href="index.html" aria-label="hello, back to the first page"><video muted loop playsinline autoplay preload="auto" tabindex="-1" aria-hidden="true" poster="assets/letters/hello-mini.webp"><source src="assets/letters/hello-mini.av1.mp4" type='video/mp4; codecs="av01.0.04M.08"'><source src="assets/letters/hello-mini.mp4" type='video/mp4; codecs="avc1.640028"'></video></a>
+    <a class="home" href="index.html" aria-label="home">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <g class="puff"><path d="M0 4.4C-3 2.2-4.8.6-4.8-1.7A2.5 2.5 0 0 1 0-2.7 2.5 2.5 0 0 1 4.8-1.7C4.8.6 3 2.2 0 4.4Z" fill="#f2243f"/><path d="M0 4.4C-3 2.2-4.8.6-4.8-1.7A2.5 2.5 0 0 1 0-2.7 2.5 2.5 0 0 1 4.8-1.7C4.8.6 3 2.2 0 4.4Z" fill="#f5dd1e"/><path d="M0 4.4C-3 2.2-4.8.6-4.8-1.7A2.5 2.5 0 0 1 0-2.7 2.5 2.5 0 0 1 4.8-1.7C4.8.6 3 2.2 0 4.4Z" fill="#3a2bff"/></g>
+        <path class="leg" d="M23 51v10h-5"/><path class="leg" d="M41 51v10h5"/>
+        <g class="body"><rect x="43" y="5" width="8" height="18" rx="2.5"/><path d="M28.2 7.6a5.7 5.7 0 0 1 7.6 0L59 28.4a2.7 2.7 0 0 1-1.8 4.7H54V49a4.5 4.5 0 0 1-4.5 4.5h-35A4.5 4.5 0 0 1 10 49V33.1H6.8A2.7 2.7 0 0 1 5 28.4Z"/><g fill="#fff"><ellipse class="eye" cx="24" cy="34.5" rx="3.1" ry="4.2"/><ellipse class="eye" cx="40" cy="34.5" rx="3.1" ry="4.2"/><path d="M26.3 42.6h11.4a5.7 5.7 0 0 1-11.4 0Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></g><g fill="#ff6fb5"><circle cx="17.2" cy="42" r="3"/><circle cx="46.8" cy="42" r="3"/></g></g>
+      </svg>
+    </a>
     <p class="name">dolma rajkhowa</p>
     <nav aria-label="pages">
       <a class="plate" href="portfolio.html"><span>portfolio</span></a>
@@ -38,16 +44,7 @@
     </nav>
   </header>
 
-  <!-- the big word: alive like hello, under one long crystal.
-       style: the numbers measure the word, 1 is the size of its letters: long = its width, left = the white in front of it, up and down = how far it reaches.
-       data-cut: the corners of the crystal, clockwise, each one as "percent from the left, percent from the top". Move a corner and the crystal is cut anew -->
-  <div class="opening">
-    <div class="slab" style="--long:2.996; --left:0.07; --up:0.729; --down:0.015; --rim:.19" data-cut="0 42, 4 4, 30 -5, 79 -2, 97 10, 100 58, 95.5 95, 70 104, 24 103, 3 90">
-      <h1>résumé</h1>
-      <picture><source media="(max-width: 760px)" srcset="assets/crystal/resume-small.webp"><img src="assets/crystal/resume.webp" alt="" fetchpriority="high"></picture>
-      <video src="assets/letters/tiles.mp4" poster="assets/letters/tiles.webp" muted loop playsinline preload="auto" tabindex="-1" aria-hidden="true"></video>
-    </div>
-  </div>
+  <h1 class="big" style="--nudge:0.07">résumé</h1>
 
   <main class="wall">
 
@@ -193,13 +190,13 @@
           <a href="tel:+918368118218">+91 8368118218</a></p>
         <nav class="row-of-plates" aria-label="where to go next">
           <a class="plate" href="portfolio.html"><span>portfolio</span></a>
-          <a class="plate" href="index.html"><span>back to hello</span></a>
+          <a class="plate" href="index.html"><span><img src="assets/home.svg" width="64" height="64" alt="">home</span></a>
         </nav>
       </div>
     </footer>
   </main>
 
   <script src="assets/hello-look.js"></script>
-  <script src="assets/crystal.js?v=9"></script>
+  <script src="assets/crystal.js?v=10"></script>
 </body>
 </html>
