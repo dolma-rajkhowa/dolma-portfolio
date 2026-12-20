@@ -92,15 +92,18 @@ vec3 studio(vec3 d){ vec3 a = d / (abs(d.x) + abs(d.y) + max(d.z, 0.0001)); retu
 const STONE_V = `#version 300 es
 precision highp float; in vec2 aPos; uniform vec4 uBox;
 void main(){ vec2 p = (aPos - uBox.xy) / uBox.zw; gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0); }`;
+// while things move the picture is worked out like a chessboard: the white squares now, the black ones in the next picture. Nobody sees it, and it is twice as fast
+const TURN = `uniform int uTurn; bool wait(){ ivec2 b = ivec2(gl_FragCoord.xy) >> 3; return uTurn >= 0 && ((b.x + b.y + uTurn) & 1) == 0; }`;
 const stoneShader = lens => `#version 300 es
 ${COMMON}${PAPER}
-uniform vec2 uRes, uJitter; uniform vec3 uEye; uniform float uGain; layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2;
+uniform vec2 uRes, uJitter; uniform vec3 uEye; uniform float uGain; ${TURN} layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2;
 ${lens ? `vec3 best = vec3(0.0), from = vec3(0.0), to = vec3(0.0);` : `vec3 sumS = vec3(0.0), sumL = vec3(0.0);
 void see(vec3 p, vec3 d, vec3 w){
   if (d.z < -0.0008){ vec3 live, c = paperAt(p.xy - d.xy * (max(p.z, 0.0) / d.z), live) * w; sumS += c; sumL += c * live; }
   else sumS += studio(d) * w;
 }`}
 void main(){
+  if (wait()) discard;
   vec2 px = uBox.xy + (vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) + uJitter) / uRes * uBox.zw;
   vec3 d = normalize(vec3((px - uEye.xy) / uEye.z, -1.0)), ro = vec3(px, 0.0) - d * (uTop / -d.z), n; float t;
   if (!enter(ro, d, t, n)) discard;
@@ -190,7 +193,7 @@ void main(){
   o = vec4(clamp(vec3(0.0196, 0.0196, 0.0314) / max(1.0 - t, 0.003), 0.0, 1.0), 1.0);
 }`;
 const COPY = `#version 300 es
-precision highp float; uniform sampler2D uTex; uniform vec2 uRes; out vec4 o; void main(){ o = textureLod(uTex, gl_FragCoord.xy / uRes, 0.0); }`;
+precision highp float; precision highp int; uniform sampler2D uTex; uniform vec2 uRes; ${TURN} out vec4 o; void main(){ if (wait()) discard; o = textureLod(uTex, gl_FragCoord.xy / uRes, 0.0); }`;
 // onto the screen, as a layer above the page: the stones cover it, their shadow darkens it, the light they throw brightens it
 const SHOW = `#version 300 es
 precision highp float; uniform sampler2D uTex, uTex2, uFar, uPage, uLive, uLight; uniform vec2 uRes; uniform vec4 uBox, uMapBox, uLiveBox; uniform float uLod, uStill; out vec4 o;
@@ -407,13 +410,13 @@ function Engine(canvas) {
     },
     only(s) { if (s.part) { const [x, y, w, h] = s.part, d = s.d; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(x * d), Math.floor(s.H - (y + h) * d), Math.ceil(w * d), Math.ceil(h * d)); } },      // the part of the picture where crystal can be
     // once everything lies still, the way of the light through the crystal is written down. From then on only the word has to be drawn anew
-    rest(s, stones, eye) { if (!s.still) { this.draw(s, 'lens', stones, { uEye: eye, uJitter: [0, 0], uWave: 0.5 }); s.still = true; } },
+    rest(s, stones, eye) { if (!s.still) { this.draw(s, 'lens', stones, { uEye: eye, uJitter: [0, 0], uWave: 0.5, uTurn: -1 }); s.still = true; } },
 
     // one more sample of the picture. moving: the stones, the light or the eye changed since the last one
     frame(s, stones, sun, eye, moving) {
       if (moving) { s.n = Math.min(s.n, 1); s.ln = Math.min(s.ln, 2); }
       const [a, b, wave, turn, r] = SEQ[(s.i = (s.i || 0) + 1) % 64], L = { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uWave: wave, uBox: [0, 0, s.w, s.h], uMapBox: s.map };
-      const accumulate = (into, tex, w, h, n, part) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); if (part) this.only(s); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uRes: [w, h] }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); };
+      const turns = moving && s.word && s.n > 0 ? s.i % 2 : -1, accumulate = (into, tex, w, h, n, part) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); if (part) this.only(s); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uRes: [w, h], uTurn: part ? turns : -1 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); };
       if (s.ln < 48 && !(s.i % 2 && (moving ? s.ln > 1 && s.word : s.slow))) {
         const soft = s.soft === undefined ? 0.05 : s.soft, rad = soft * Math.sqrt(r), sn = norm([sun[0] + Math.cos(turn * 6.283) * rad, sun[1] + Math.sin(turn * 6.283) * rad, sun[2]]), off = z => [-sn[0] / sn[2] * z, -sn[1] / sn[2] * z], amb = s.ambient === undefined ? 1 - CRYSTAL.shadow : s.ambient;
         gl.bindFramebuffer(gl.FRAMEBUFFER, s.lightNow.fb); gl.viewport(0, 0, s.mw, s.mh); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -449,9 +452,9 @@ function Engine(canvas) {
         }
         gl.disable(gl.BLEND); s.ln++; accumulate(s.light, s.lightNow.tex[0], s.mw, s.mh, Math.max(1 / s.ln, moving ? 0.34 : 0.02));
       }
-      this.draw(s, 'stone', stones, { ...L, uEye: eye, uJitter: moving && s.n < 2 ? [0, 0] : [a - 0.5, b - 0.5] }); s.still = false;
+      this.draw(s, 'stone', stones, { ...L, uEye: eye, uJitter: moving && s.n < 2 ? [0, 0] : [a - 0.5, b - 0.5], uTurn: turns }); s.still = false;
       s.n++;
-      accumulate(s.sum, s.one.tex[0], s.W, s.H, Math.max(1 / s.n, moving ? 0.5 : 0.016), true); if (s.two) accumulate(s.sum2, s.one.tex[1], s.W, s.H, s.n < 3 ? 1 / s.n : 0.5, true);
+      accumulate(s.sum, s.one.tex[0], s.W, s.H, Math.max(1 / s.n, moving ? (turns < 0 ? 0.5 : 0.7) : 0.016), true); if (s.two) accumulate(s.sum2, s.one.tex[1], s.W, s.H, s.n < 3 ? 1 / s.n : 0.5, true);
     },
     show(s, ctx) {
       if (canvas.width < s.W || canvas.height < s.H) { canvas.width = Math.max(canvas.width, s.W); canvas.height = Math.max(canvas.height, s.H); }
@@ -516,7 +519,7 @@ window.slabTest = async (W, H, d, F) => {
   run('word', 20, i => E.word(s, letters, film[i % 2]));
   run('moving', 12, i => { E.word(s, letters, film[i % 2]); E.frame(s, [whole], SUN, eye, true); E.show(s, ctx); }); await new Promise(r => setTimeout(r, 60));
   for (let i = 0; i < 60; i++) E.frame(s, [whole], SUN, eye, false); sync();
-  run('steady', 20, i => { E.word(s, letters, film[i % 2]); E.frame(s, [whole], SUN, eye, false); E.show(s, ctx); }); E.rest(s, [whole], eye); run('resting', 30, i => { E.word(s, letters, film[i % 2]); E.show(s, ctx); }); run('lens', 10, i => { s.still = false; E.rest(s, [whole], eye); }); run('trace', 10, i => { E.draw(s, 'stone', [whole], { uEye: eye, uJitter: [0, 0], uWave: 0.5 }); }); run('show', 20, i => E.show(s, ctx)); await new Promise(r => setTimeout(r, 60));
+  run('steady', 20, i => { E.word(s, letters, film[i % 2]); E.frame(s, [whole], SUN, eye, false); E.show(s, ctx); }); E.rest(s, [whole], eye); run('resting', 30, i => { E.word(s, letters, film[i % 2]); E.show(s, ctx); }); run('lens', 10, i => { s.still = false; E.rest(s, [whole], eye); }); run('trace', 10, i => { E.draw(s, 'stone', [whole], { uEye: eye, uJitter: [0, 0], uWave: 0.5, uTurn: -1 }); }); run('show', 20, i => E.show(s, ctx)); await new Promise(r => setTimeout(r, 60));
   const parts = crack(whole, w * 0.42, h * 0.4, 1.05 * (h - 154), dice(5), { all: true, bevel: 3, gap: 2.4, slant: 0.09, lean: 0.03 }); out.parts = parts.length;
   run('breaking', 8, i => { E.word(s, letters, film[i % 2]); E.frame(s, parts.map(p => p.settle(0.5 + i * 0.05)), SUN, eye, true); E.show(s, ctx); });
   { const t = performance.now(); for (let i = 0; i < 20; i++) parts.map(p => p.settle(0.5)); out.settleJs = +((performance.now() - t) / 20).toFixed(2); }
