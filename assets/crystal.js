@@ -368,7 +368,7 @@ function Engine(canvas) {
       const [a, b, wave, turn, r] = SEQ[(s.i = (s.i || 0) + 1) % 64], L = { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uWave: wave, uBox: [0, 0, s.w, s.h], uMapBox: s.map };
       const accumulate = (into, tex, w, h, n) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uRes: [w, h] }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); };
       gl.disable(gl.SCISSOR_TEST);
-      if (s.ln < 48) {
+      if (s.ln < 48 && !(s.slow && !moving && s.i % 2)) {
         const soft = s.soft === undefined ? 0.05 : s.soft, rad = soft * Math.sqrt(r), sn = norm([sun[0] + Math.cos(turn * 6.283) * rad, sun[1] + Math.sin(turn * 6.283) * rad, sun[2]]), off = z => [-sn[0] / sn[2] * z, -sn[1] / sn[2] * z], amb = s.ambient === undefined ? 1 - CRYSTAL.shadow : s.ambient;
         gl.bindFramebuffer(gl.FRAMEBUFFER, s.lightNow.fb); gl.viewport(0, 0, s.mw, s.mh); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
         let q = use('shade'); set(q, { uMapBox: s.map, uC: amb });
@@ -410,6 +410,7 @@ const LETTER = 300;                                     // the opening is measur
 const spring = t => t <= 0 ? 0 : 1 - Math.exp(-15 * t) * Math.cos(24 * t);
 const near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
 const inPoly = (p, x, y) => p.every((a, i) => { const b = p[(i + 1) % p.length]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0; });
+let thrift = 1;                                         // gets smaller on a computer or phone that cannot keep up
 const density = most => Math.min(most, Math.max(1, window.devicePixelRatio || 1));
 
 let E = null, off = calm, tries = 0;                   // off: no crystal here. Then the pictures in the stylesheet do the work alone
@@ -600,7 +601,7 @@ class Table extends Loose {
   at(e) { const r = this.box.getBoundingClientRect(); return [(e.clientX - r.left) / (this.u || 1), (e.clientY - r.top) / (this.u || 1)]; }
   keep(i, [x, y]) { const c = this.gems[i].c; return [clamp(x, 20 - c[0], this.s.w - 20 - c[0]), clamp(y, 20 - c[1], this.s.h - 20 - c[1])]; }
   lay() {
-    const b = this.box.getBoundingClientRect(), V = this.film.getBoundingClientRect(), word = this.box.querySelector('h1'), u = this.u = parseFloat(getComputedStyle(word).fontSize) / LETTER, d = Math.min(density(2), Math.sqrt(2.6e6 / (b.width * b.height)));
+    const b = this.box.getBoundingClientRect(), V = this.film.getBoundingClientRect(), word = this.box.querySelector('h1'), u = this.u = parseFloat(getComputedStyle(word).fontSize) / LETTER, d = Math.min(density(2), Math.sqrt(2.6e6 / (b.width * b.height))) * thrift;
     const s = this.s = E.open({ ...LOOK, w: b.width / u, h: b.height / u, d: d * u, pad: 40, mapScale: 1, drops: 1.9, coarse: 1.35, crumbs: 1.5, slant: 0.28, liveBox: [(V.left - b.left) / u, (V.top - b.top) / u, V.width / u, V.height / u] });
     this.cv.width = s.W; this.cv.height = s.H; E.page(s, words(word, { x: b.left, y: b.top, w: b.width, h: b.height, d: Math.min(d * 1.5, 4096 / b.width) }));
     const cx = (V.left + V.width / 2 - b.left) / u, cy = (V.top + V.height / 2 - b.top) / u, list = (innerWidth <= 760 && this.box.dataset.crystalsSmall) || this.box.dataset.crystals;
@@ -610,7 +611,8 @@ class Table extends Loose {
   step(t) {
     if (!this.seen || document.hidden) return false;
     if (!this.s) { if (!E || off) return false; if (!E.ready) return true; this.lay(); }
-    const s = this.s, v = this.film, [stones, busy] = this.now(t), moving = this.follow() || busy;
+    const s = this.s, v = this.film, [stones, busy] = this.now(t), moving = this.follow() || busy, dt = t - (this.then || t); this.then = t;
+    if (dt > 0 && dt < 0.3) { this.pace = mix(this.pace || 0.016, dt, 0.08); s.slow = this.pace > 0.021; this.late = this.pace > 0.032 ? (this.late || 0) + 1 : 0; if (this.late > 50 && thrift > 0.6) { thrift *= 0.78; this.late = 0; this.pace = 0.016; this.end(); return true; } }
     const fresh = v.readyState >= 2 ? v.currentTime !== this.time : this.time < 0 && this.still.complete && this.still.naturalWidth > 0;
     if (fresh) { E.film(s, v.readyState >= 2 ? v : this.still); this.time = v.readyState >= 2 ? v.currentTime : 0; }
     if (moving || fresh || s.n < 64) { E.frame(s, stones, this.sun, [s.w / 2 + this.gaze[0], s.h / 2 + this.gaze[1], 4200], moving); E.show(s, this.ctx); }
