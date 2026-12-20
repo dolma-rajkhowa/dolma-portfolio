@@ -22,7 +22,7 @@
   <link rel="preload" as="image" href="assets/crystal/plate-s-15.webp" media="(min-resolution: 1.201dppx) and (max-resolution: 1.799dppx)">
   <link rel="preload" as="image" href="assets/crystal/plate-s-20.webp" media="(min-resolution: 1.8dppx) and (max-resolution: 2.599dppx)">
   <link rel="preload" as="image" href="assets/crystal/plate-s-30.webp" media="(min-resolution: 2.6dppx)">
-  <link rel="stylesheet" href="assets/site.css?v=11">
+  <link rel="stylesheet" href="assets/site.css?v=12">
 </head>
 
 <body>
@@ -105,11 +105,17 @@
       <div class="room-head">
         <h2 style="--nudge:0.042">aqi visualiser</h2>
         <div>
-          <p>this one is wired to the air. it reads live air quality numbers from a free aqi api and lets them run the whole picture: green when the air is safe, blue when it’s moderate, red when it’s hazardous.</p>
-          <p>you can’t really see bad air, so i wanted it to look like something. the numbers in these are real, from february 2026.</p>
+          <p>this one is wired to the air. it reads live numbers from the government’s own air monitors and lets them run the whole picture: green when the air is good, yellow when it’s moderate, red when it’s very poor.</p>
+          <p>you can’t really see bad air, so i wanted it to look like something. same hour, three cities: 20 december 2026, 9 pm.</p>
+          <p>the four small ones are the first version, from february.</p>
         </div>
       </div>
       <div class="hang">
+        <div class="row">
+          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/aqi_aizawl.mp4"><video src="assets/wall/aqi_aizawl.mp4" poster="assets/wall/aqi_aizawl.webp" width="960" height="960" preload="none" muted loop playsinline aria-label="Green clouds turning around the word Aizawl, with its live air numbers"></video></a><figcaption>aizawl <span>aqi 26, good</span></figcaption></figure>
+          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/aqi_mumbai.mp4"><video src="assets/wall/aqi_mumbai.mp4" poster="assets/wall/aqi_mumbai.webp" width="960" height="960" preload="none" muted loop playsinline aria-label="Yellow clouds turning around the word Mumbai, with its live air numbers"></video></a><figcaption>mumbai <span>aqi 137, moderate</span></figcaption></figure>
+          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/aqi_delhi.mp4"><video src="assets/wall/aqi_delhi.mp4" poster="assets/wall/aqi_delhi.webp" width="960" height="960" preload="none" muted loop playsinline aria-label="Dark red clouds turning around the word Delhi, with its live air numbers"></video></a><figcaption>delhi <span>aqi 318, very poor</span></figcaption></figure>
+        </div>
         <div class="row">
           <figure class="work" style="--a:1.0000; --m:2"><a href="assets/aqi_base_mosh.mp4"><video src="assets/wall/aqi_base_mosh.mp4" poster="assets/wall/aqi_base_mosh.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Blocks of green, yellow and red sliding over each other"></video></a><figcaption>base mosh</figcaption></figure>
           <figure class="work" style="--a:1.0000; --m:2"><a href="assets/aqi_green.mp4"><video src="assets/wall/aqi_green.mp4" poster="assets/wall/aqi_green.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Green visual with live air data for Bengaluru"></video></a><figcaption>safe <span>hombegowda nagar, bengaluru, aqi 68</span></figcaption></figure>
@@ -324,7 +330,7 @@
   </main>
 
   <script src="assets/hello-look.js"></script>
-  <script src="assets/crystal.js?v=11"></script>
-  <script src="assets/gallery.js?v=11"></script>
+  <script src="assets/crystal.js?v=12"></script>
+  <script src="assets/gallery.js?v=12"></script>
 </body>
 </html>
