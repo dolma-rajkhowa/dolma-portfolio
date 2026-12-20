@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>dolma rajkhowa | portfolio</title>
-  <meta name="description" content="TouchDesigner visuals, posters, concept decks, data visuals, social media assets and textures by Dolma Rajkhowa (Vodra), Mumbai.">
+  <meta name="description" content="Visuals for musicians, live air and heat data you can see and hear, textile loops, TouchDesigner sketches, posters and concept decks by Dolma Rajkhowa (Vodra), Mumbai.">
   <meta name="theme-color" content="#ffffff">
 
   <!-- the picture people see when you share the link on whatsapp, instagram or linkedin -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="dolma rajkhowa | portfolio">
-  <meta property="og:description" content="touchdesigner visuals, posters, decks, textures. touch the glass.">
+  <meta property="og:description" content="music visuals, data you can hear, textiles, posters. touch the glass.">
   <meta property="og:url" content="https://dolma-rajkhowa.github.io/dolma-portfolio/portfolio.html">
   <meta property="og:image" content="https://dolma-rajkhowa.github.io/dolma-portfolio/assets/hello-share.jpg">
   <meta property="og:image:width" content="1200">
@@ -22,7 +22,7 @@
   <link rel="preload" as="image" href="assets/crystal/plate-s-15.webp" media="(min-resolution: 1.201dppx) and (max-resolution: 1.799dppx)">
   <link rel="preload" as="image" href="assets/crystal/plate-s-20.webp" media="(min-resolution: 1.8dppx) and (max-resolution: 2.599dppx)">
   <link rel="preload" as="image" href="assets/crystal/plate-s-30.webp" media="(min-resolution: 2.6dppx)">
-  <link rel="stylesheet" href="assets/site.css?v=12">
+  <link rel="stylesheet" href="assets/site.css?v=13">
 </head>
 
 <body>
@@ -40,7 +40,8 @@
       m     its width on a phone: 4 = the full width, 2 = half
 
     To change a work: swap the small file (assets/wall/...) and the full file (the href, which opens on a click).
-    To change its caption: the words in <figcaption>. The grey part is inside <span>. No <figcaption>, no words: that is how the posters hang.
+    To change its caption: the words in <figcaption>. The grey part is inside <span>. No <figcaption>, no words: that is how the posters and the textiles hang.
+    A film with music has a <button class="plate sound"> in its caption, and data-sound on its link, so it opens big with sound.
   -->
 
   <header class="top">
@@ -65,8 +66,11 @@
 
     <!-- one crystal for every room -->
     <nav class="row-of-plates" aria-label="rooms">
-      <a class="plate" href="#alienkind"><span>alienkind</span></a>
+      <a class="plate" href="#rosco"><span>rosco.moon</span></a>
       <a class="plate" href="#aqi-visualizer"><span>aqi visualiser</span></a>
+      <a class="plate" href="#heat"><span>climate heat</span></a>
+      <a class="plate" href="#textile"><span>textile</span></a>
+      <a class="plate" href="#alienkind"><span>alienkind</span></a>
       <a class="plate" href="#td-sketches"><span>touchdesigner</span></a>
       <a class="plate" href="#posters"><span>posters</span></a>
       <a class="plate" href="#decks"><span>decks</span></a>
@@ -74,6 +78,97 @@
       <a class="plate" href="#textures"><span>textures</span></a>
       <a class="plate" href="#misc"><span>explorations</span></a>
     </nav>
+
+    <section class="room" id="rosco">
+      <div class="room-head">
+        <h2 style="--nudge:0.07">rosco.moon</h2>
+        <div>
+          <p>visuals for rosco.moon, a musician in the us. on our calls we kept coming back to what his album is about: love, the end of the world, and nostalgia. basically, how love decays.</p>
+          <p>so i planned it like one love story. the orchids grow out of the dark, bloom, then glitch takes over, and they come back again, so the loop never really ends. look at the middle: there’s a heart with two flowers in it.</p>
+          <p>the rest are from the same set: a glass moth that’s only a skeleton, a slit scan, and two faces that keep doubling and never quite meet.</p>
+        </div>
+      </div>
+      <div class="hang">
+        <div class="row">
+          <figure class="work" style="--a:1.7778; --m:4"><a href="assets/rosco_orchids.mp4"><video src="assets/wall/rosco_orchids.mp4" poster="assets/wall/rosco_orchids.webp" width="1280" height="720" preload="none" muted loop playsinline aria-label="Black and white orchids mirrored into a moth-like shape, with a heart in the middle, slowly blooming on black"></video></a><figcaption>orchids, mirrored</figcaption></figure>
+        </div>
+        <div class="row" style="--extra:1">
+          <figure class="work" style="--a:0.5625; --m:4"><a href="assets/rosco_moth.mp4"><video src="assets/wall/rosco_moth.mp4" poster="assets/wall/rosco_moth.webp" width="648" height="1152" preload="none" muted loop playsinline aria-label="A moth made of glass and broken screens, its skeleton mirrored on pale blue"></video></a><figcaption>glass moth</figcaption></figure>
+          <figure class="work" style="--a:0.5625; --m:4"><a href="assets/rosco_slit.mp4"><video src="assets/wall/rosco_slit.mp4" poster="assets/wall/rosco_slit.webp" width="648" height="1152" preload="none" muted loop playsinline aria-label="A man singing in magenta and violet light, smeared into copies of himself"></video></a><figcaption>slit scan</figcaption></figure>
+          <div class="stack" style="--a:0.8889">
+            <figure class="work" style="--a:1.7778; --m:4"><a href="assets/rosco_box.mp4"><video src="assets/wall/rosco_box.mp4" poster="assets/wall/rosco_box.webp" width="1280" height="720" preload="none" muted loop playsinline aria-label="Two faces behind a fence in black and white, mirrored and fading in and out"></video></a><figcaption>box cache</figcaption></figure>
+            <figure class="work" style="--a:1.7778; --m:4"><a href="assets/rosco_duplication.mp4"><video src="assets/wall/rosco_duplication.mp4" poster="assets/wall/rosco_duplication.webp" width="1280" height="720" preload="none" muted loop playsinline aria-label="The same two faces, doubled, with blocks of orange, red and teal glitching over them"></video></a><figcaption>duplication</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="room" id="aqi-visualizer">
+      <div class="room-head">
+        <h2 style="--nudge:0.042">aqi visualiser</h2>
+        <div>
+          <p>made for green shift 2026, by open mag. think of it as a mood ring for cities: it reads live numbers from the government’s own air monitors and lets the air pick its own colour.</p>
+          <p>green means breathe in. yellow means hmm. red means why are you even outside.</p>
+          <p>same hour, three cities: 20 december 2026, 9 pm. aizawl is doing great. delhi is not.</p>
+          <p>the four small ones are the first version, from february.</p>
+        </div>
+      </div>
+      <div class="hang">
+        <div class="row">
+          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/aqi_aizawl.mp4"><video src="assets/wall/aqi_aizawl.mp4" poster="assets/wall/aqi_aizawl.webp" width="960" height="960" preload="none" muted loop playsinline aria-label="Green clouds turning around the word Aizawl, with its live air numbers"></video></a><figcaption>aizawl <span>aqi 26, good</span></figcaption></figure>
+          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/aqi_mumbai.mp4"><video src="assets/wall/aqi_mumbai.mp4" poster="assets/wall/aqi_mumbai.webp" width="960" height="960" preload="none" muted loop playsinline aria-label="Yellow clouds turning around the word Mumbai, with its live air numbers"></video></a><figcaption>mumbai <span>aqi 137, moderate</span></figcaption></figure>
+          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/aqi_delhi.mp4"><video src="assets/wall/aqi_delhi.mp4" poster="assets/wall/aqi_delhi.webp" width="960" height="960" preload="none" muted loop playsinline aria-label="Dark red clouds turning around the word Delhi, with its live air numbers"></video></a><figcaption>delhi <span>aqi 318, very poor</span></figcaption></figure>
+        </div>
+        <div class="row">
+          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/aqi_base_mosh.mp4"><video src="assets/wall/aqi_base_mosh.mp4" poster="assets/wall/aqi_base_mosh.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Blocks of green, yellow and red sliding over each other"></video></a><figcaption>base mosh</figcaption></figure>
+          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/aqi_green.mp4"><video src="assets/wall/aqi_green.mp4" poster="assets/wall/aqi_green.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Green visual with live air data for Bengaluru"></video></a><figcaption>safe <span>hombegowda nagar, bengaluru, aqi 68</span></figcaption></figure>
+          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/aqi_blue.mp4"><video src="assets/wall/aqi_blue.mp4" poster="assets/wall/aqi_blue.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Blue visual with live air data for Mumbai"></video></a><figcaption>moderate <span>kurla, mumbai, aqi 135</span></figcaption></figure>
+          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/aqi_red.mp4"><video src="assets/wall/aqi_red.mp4" poster="assets/wall/aqi_red.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Red visual with live air data for Delhi"></video></a><figcaption>hazardous <span>dhyan chand stadium, delhi, aqi 183</span></figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="room" id="heat">
+      <div class="room-head">
+        <h2 style="--nudge:0.031">climate heat</h2>
+        <div>
+          <p>it started with csi’s report on heat and india’s banks, and a full year of imd’s daily temperatures. one question: when it’s 40°c, who holds the loan?</p>
+          <p>the hard part wasn’t the visuals, it was the cleaning. very clinical. every day of 2025 and every state had to line up before i could draw a single bar. a whole year came down to the 72 days that crossed 40°c.</p>
+          <p>then i sat down with a friend and we mapped the same numbers to midi, so you hear the heat you see. both films show the same day at the same second.</p>
+          <p>turn the sound on. it starts almost silent, because in march nothing is burning yet. then 7 april hits.</p>
+        </div>
+      </div>
+      <div class="hang">
+        <div class="row" style="--at:3; --wide:9">
+          <figure class="work" style="--a:0.5625; --m:4"><a href="assets/heat_graph.mp4" data-sound><video src="assets/wall/heat_graph.mp4" data-together="heat" poster="assets/wall/heat_graph.webp" width="720" height="1280" preload="none" muted loop playsinline aria-label="A chart on cream paper: when it is 40 degrees, who holds the loan. Bars for the share of India’s land above 40 degrees grow up, bars for the share of bank credit under that heat grow down, day by day from March to June 2025"></video></a><figcaption>the graph<button class="plate sound" type="button" aria-pressed="false"><span>sound on</span></button></figcaption></figure>
+          <figure class="work" style="--a:0.5625; --m:4"><a href="assets/heat_map.mp4" data-sound><video src="assets/wall/heat_map.mp4" data-together="heat" poster="assets/wall/heat_map.webp" width="720" height="1280" preload="none" muted loop playsinline aria-label="A 3D map of India in thermal colours, day by day from March to June 2025, with heatwaves tracked like targets and counters for land and bank credit under 40 degrees"></video></a><figcaption>the map<button class="plate sound" type="button" aria-pressed="false"><span>sound on</span></button></figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="room" id="textile">
+      <div class="room-head">
+        <h2 style="--nudge:0.014">textile</h2>
+        <div>
+          <p>i’m always snapping pictures of textiles off clothes: a border, a sleeve, one good thread. then i feed them to touchdesigner until they start moving.</p>
+          <p>all of this comes from how much i love embroidery.</p>
+        </div>
+      </div>
+      <div class="hang">
+        <div class="row">
+          <figure class="work" style="--a:1.6000; --m:4"><a href="assets/textile_lace.mp4"><video src="assets/wall/textile_lace.mp4" poster="assets/wall/textile_lace.webp" width="1200" height="750" preload="none" muted loop playsinline aria-label="Pale lace in mint, lilac and blue, folding into itself like a kaleidoscope"></video></a></figure>
+          <figure class="work" style="--a:1.6000; --m:4"><a href="assets/textile_patchwork.mp4"><video src="assets/wall/textile_patchwork.mp4" poster="assets/wall/textile_patchwork.webp" width="1200" height="750" preload="none" muted loop playsinline aria-label="Patchwork squares in neon pink, green and red, shifting like woven cloth"></video></a></figure>
+        </div>
+        <div class="row" style="--at:3; --wide:10">
+          <figure class="work" style="--a:1.7751; --m:4"><a href="assets/textile_bloom.mp4"><video src="assets/wall/textile_bloom.mp4" poster="assets/wall/textile_bloom.webp" width="1200" height="676" preload="none" muted loop playsinline aria-label="A flower of threads opening in circles of pink, purple and green"></video></a></figure>
+          <figure class="work" style="--a:1.6000; --m:4"><a href="assets/textile_ikat.mp4"><video src="assets/wall/textile_ikat.mp4" poster="assets/wall/textile_ikat.webp" width="1200" height="750" preload="none" muted loop playsinline aria-label="Blurred ikat stripes in rainbow colours, smearing sideways"></video></a></figure>
+        </div>
+        <div class="row">
+          <figure class="work" style="--a:1.6000; --m:4"><a href="assets/textile_bamboo.mp4"><video src="assets/wall/textile_bamboo.mp4" poster="assets/wall/textile_bamboo.webp" width="1200" height="750" preload="none" muted loop playsinline aria-label="Black and silver stripes like threads on a loom, with small mirrored shapes"></video></a></figure>
+          <figure class="work" style="--a:1.6000; --m:4"><a href="assets/textile_warp.mp4"><video src="assets/wall/textile_warp.mp4" poster="assets/wall/textile_warp.webp" width="1200" height="750" preload="none" muted loop playsinline aria-label="Dark grey warp threads with patches of teal embroidery sliding across"></video></a></figure>
+        </div>
+      </div>
+    </section>
 
     <section class="room" id="alienkind">
       <div class="room-head">
@@ -97,30 +192,6 @@
           <figure class="work" style="--a:1.7773; --m:4"><a href="assets/alk_d6.jpg"><img src="assets/wall/alk_d6.webp" srcset="assets/wall/alk_d6.webp 1500w, assets/alk_d6.jpg 1920w" sizes="(max-width: 860px) 100vw, 32vw" width="1500" height="844" loading="lazy" decoding="async" alt="Slide: visual language, the symbiotic texture"></a><figcaption>the symbiotic texture</figcaption></figure>
           <figure class="work" style="--a:1.7773; --m:4"><a href="assets/alk_d7.jpg"><img src="assets/wall/alk_d7.webp" srcset="assets/wall/alk_d7.webp 1500w, assets/alk_d7.jpg 1920w" sizes="(max-width: 860px) 100vw, 32vw" width="1500" height="844" loading="lazy" decoding="async" alt="Slide: the operations"></a><figcaption>the operations</figcaption></figure>
           <figure class="work" style="--a:1.7773; --m:4"><a href="assets/alk_d8.jpg"><img src="assets/wall/alk_d8.webp" srcset="assets/wall/alk_d8.webp 1500w, assets/alk_d8.jpg 1920w" sizes="(max-width: 860px) 100vw, 32vw" width="1500" height="844" loading="lazy" decoding="async" alt="Slide: initiate contact, in black, white and melting green"></a><figcaption>initiate contact</figcaption></figure>
-        </div>
-      </div>
-    </section>
-
-    <section class="room" id="aqi-visualizer">
-      <div class="room-head">
-        <h2 style="--nudge:0.042">aqi visualiser</h2>
-        <div>
-          <p>this one is wired to the air. it reads live numbers from the government’s own air monitors and lets them run the whole picture: green when the air is good, yellow when it’s moderate, red when it’s very poor.</p>
-          <p>you can’t really see bad air, so i wanted it to look like something. same hour, three cities: 20 december 2026, 9 pm.</p>
-          <p>the four small ones are the first version, from february.</p>
-        </div>
-      </div>
-      <div class="hang">
-        <div class="row">
-          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/aqi_aizawl.mp4"><video src="assets/wall/aqi_aizawl.mp4" poster="assets/wall/aqi_aizawl.webp" width="960" height="960" preload="none" muted loop playsinline aria-label="Green clouds turning around the word Aizawl, with its live air numbers"></video></a><figcaption>aizawl <span>aqi 26, good</span></figcaption></figure>
-          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/aqi_mumbai.mp4"><video src="assets/wall/aqi_mumbai.mp4" poster="assets/wall/aqi_mumbai.webp" width="960" height="960" preload="none" muted loop playsinline aria-label="Yellow clouds turning around the word Mumbai, with its live air numbers"></video></a><figcaption>mumbai <span>aqi 137, moderate</span></figcaption></figure>
-          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/aqi_delhi.mp4"><video src="assets/wall/aqi_delhi.mp4" poster="assets/wall/aqi_delhi.webp" width="960" height="960" preload="none" muted loop playsinline aria-label="Dark red clouds turning around the word Delhi, with its live air numbers"></video></a><figcaption>delhi <span>aqi 318, very poor</span></figcaption></figure>
-        </div>
-        <div class="row">
-          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/aqi_base_mosh.mp4"><video src="assets/wall/aqi_base_mosh.mp4" poster="assets/wall/aqi_base_mosh.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Blocks of green, yellow and red sliding over each other"></video></a><figcaption>base mosh</figcaption></figure>
-          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/aqi_green.mp4"><video src="assets/wall/aqi_green.mp4" poster="assets/wall/aqi_green.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Green visual with live air data for Bengaluru"></video></a><figcaption>safe <span>hombegowda nagar, bengaluru, aqi 68</span></figcaption></figure>
-          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/aqi_blue.mp4"><video src="assets/wall/aqi_blue.mp4" poster="assets/wall/aqi_blue.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Blue visual with live air data for Mumbai"></video></a><figcaption>moderate <span>kurla, mumbai, aqi 135</span></figcaption></figure>
-          <figure class="work" style="--a:1.0000; --m:2"><a href="assets/aqi_red.mp4"><video src="assets/wall/aqi_red.mp4" poster="assets/wall/aqi_red.webp" width="800" height="800" preload="none" muted loop playsinline aria-label="Red visual with live air data for Delhi"></video></a><figcaption>hazardous <span>dhyan chand stadium, delhi, aqi 183</span></figcaption></figure>
         </div>
       </div>
     </section>
@@ -179,7 +250,8 @@
         </div>
         <div class="row">
           <figure class="work" style="--a:1.7774; --m:4"><a href="assets/poster_sensing_the_invisible.jpg"><img src="assets/wall/poster_sensing_the_invisible.webp" width="1900" height="1069" loading="lazy" decoding="async" alt="Pitch cover: sensing the invisible, on green glitched lines"></a></figure>
-          <figure class="work" style="--a:0.7072; --m:4"><a href="assets/poster_heat_emergency.jpg"><img src="assets/wall/poster_heat_emergency.webp" srcset="assets/wall/poster_heat_emergency.webp 1000w, assets/poster_heat_emergency.jpg 1414w" sizes="(max-width: 860px) 100vw, 27vw" width="1000" height="1414" loading="lazy" decoding="async" alt="White paper cover: India’s heat emergency, June 2025, in teal and orange"></a></figure>
+          <figure class="work" style="--a:0.7072; --m:4"><a href="assets/poster_heat_emergency.jpg"><img src="assets/wall/poster_heat_emergency.webp" srcset="assets/wall/poster_heat_emergency.webp 1000w, assets/poster_heat_emergency.jpg 1414w" sizes="(max-width: 860px) 100vw, 19vw" width="1000" height="1414" loading="lazy" decoding="async" alt="White paper cover: India’s heat emergency, June 2025, in teal and orange"></a></figure>
+          <figure class="work" style="--a:1.0000; --m:4"><a href="assets/poster_slender_loris.jpg"><img src="assets/wall/poster_slender_loris.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Post: India’s first slender loris conservation centre, Ayyalur, Tamil Nadu. A loris drawn in green dots on black, framed like a camera target"></a></figure>
         </div>
         <div class="row">
           <figure class="work" style="--a:0.5625; --m:2"><a href="assets/poster_halloween_orange.jpg"><img src="assets/wall/poster_halloween_orange.webp" srcset="assets/wall/poster_halloween_orange.webp 900w, assets/poster_halloween_orange.jpg 1080w" sizes="(max-width: 860px) 50vw, 24vw" width="900" height="1600" loading="lazy" decoding="async" alt="Poster: Musaafer halloween dinner buffet, an orange arch over a table of food and pumpkins"></a></figure>
@@ -330,7 +402,7 @@
   </main>
 
   <script src="assets/hello-look.js"></script>
-  <script src="assets/crystal.js?v=12"></script>
-  <script src="assets/gallery.js?v=12"></script>
+  <script src="assets/crystal.js?v=13"></script>
+  <script src="assets/gallery.js?v=13"></script>
 </body>
 </html>

@@ -98,6 +98,8 @@ ul { list-style: none; }
 .work a > img, .work a > video { position: absolute; inset: 0; height: 100%; object-fit: cover; }
 .work figcaption { padding-top: .7em; font-size: var(--small); line-height: 1.35; }
 .work figcaption span { color: var(--quiet); }
+.work figcaption .sound { float: right; margin: 14px 0 6px 18px; height: 38px; padding: 0 15px; font-size: 16px; --cut: .56; --out: 21px; --side: 50px; --end: 36px; }       /* films with music: a small crystal under them */
+.work figcaption .sound span { color: var(--ink); }
 
 .foot { margin-top: clamp(96px, 12vw, 260px); padding: clamp(16px, 1.5vw, 30px) 0 clamp(40px, 4.4vw, 90px); border-top: 1px solid var(--ink); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
 .foot .say { grid-column: 1 / span 6; margin: -.06em 0 0 calc(-1em * var(--nudge, .04)); font-size: var(--title); line-height: .94; letter-spacing: -.05em; text-decoration: none; justify-self: start; }

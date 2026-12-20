@@ -31,10 +31,35 @@ const better = v => {                              // the sharper film loads beh
 };
 const watch = new IntersectionObserver(list => {
   for (const { target: v, isIntersecting } of list) {
-    if (isIntersecting && !calm) { onScreen.add(v); if (!viewing) run(v); } else { onScreen.delete(v); v.pause(); }
+    if (isIntersecting && !calm) { onScreen.add(v); if (!viewing) run(v); } else { onScreen.delete(v); v.pause(); hush(v); }
   }
 }, { threshold: 0.1 });
 document.querySelectorAll('.work video').forEach(v => watch.observe(v));
+
+// films with music: the crystal under them turns the sound on and off. Only one film is loud at a time, and leaving the screen makes it quiet again
+const loud = new Map();
+const say = (b, on) => {
+  b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'sound off' : 'sound on';
+  if (window.crystal && window.crystal.renew) setTimeout(() => window.crystal.renew(b), 1500);      // after the crack has healed, the crystal shows the new word
+};
+function hush(v) { const b = loud.get(v); if (b && !v.muted) { v.muted = true; say(b, false); } }
+document.querySelectorAll('.work .sound').forEach(b => {
+  const v = b.closest('.work').querySelector('video'); if (!v) return;
+  loud.set(v, b);
+  b.addEventListener('click', () => {
+    if (!v.muted) { hush(v); return; }
+    loud.forEach((x, w) => { if (w !== v) hush(w); });
+    v.muted = false; say(b, true);
+    if (v.paused) v.play().catch(() => hush(v));
+  });
+});
+
+// films that share a clock stay together: the two heat films show the same day at the same second
+const mates = v => [...document.querySelectorAll(`.work video[data-together="${v.dataset.together}"]`)].filter(m => m !== v && !m.paused && m.readyState > 2);
+document.querySelectorAll('.work video[data-together]').forEach(v => {
+  v.addEventListener('playing', () => { const m = mates(v)[0]; if (m && Math.abs(m.currentTime - v.currentTime) > 0.12) v.currentTime = m.currentTime; });
+  v.addEventListener('timeupdate', () => { if (v.muted) return; for (const m of mates(v)) if (Math.abs(m.currentTime - v.currentTime) > 0.25 && Math.abs(m.currentTime - v.currentTime) < v.duration - 1) m.currentTime = v.currentTime; });
+});
 
 // ---- 2. the big view ----
 const works = [...document.querySelectorAll('.work > a')];
@@ -93,7 +118,7 @@ const show = i => {
   }
 
   const here = a.closest('.room'), room = 'quiet' in here.dataset ? '' : here.querySelector('h2').textContent, note = a.parentNode.querySelector('figcaption');
-  name.textContent = note ? note.firstChild.textContent.trim() + (note.querySelector('span') ? ', ' + note.querySelector('span').textContent : '') : room;
+  name.textContent = note ? note.firstChild.textContent.trim() + (note.querySelector(':scope > span') ? ', ' + note.querySelector(':scope > span').textContent : '') : room;
 };
 const open = a => {
   if (view.open) return;

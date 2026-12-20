@@ -520,7 +520,7 @@ document.addEventListener('click', e => {
 addEventListener('pageshow', e => { if (e.persisted) for (const a of [...alive]) if (a instanceof Plate) { a.end(); alive.delete(a); waiting.add(a.el); wake(polisher); } });
 
 // ---- start. For the gallery: crystal.break(work, event, picture) breaks the glass over a work and answers false where that is not possible
-window.crystal = { get ready() { return ready(); }, break: (el, e, picture) => { if (!ready()) return false; new Pane(el, e, picture); return true; }, look: el => { if (ready()) nearby.observe(el); }, PLATE, CRYSTAL, Engine, cut, crack, bar, rect, dice, SUN, LOOK };
+window.crystal = { get ready() { return ready(); }, break: (el, e, picture) => { if (!ready()) return false; new Pane(el, e, picture); return true; }, look: el => { if (ready()) nearby.observe(el); }, renew: el => { const p = plates.get(el); if (p) { p.end(); alive.delete(p); } if (ready()) { nearby.unobserve(el); nearby.observe(el); } }, PLATE, CRYSTAL, Engine, cut, crack, bar, rect, dice, SUN, LOOK };
 if (!off) {
   const start = () => {
     if (!engine()) return;
