@@ -156,6 +156,12 @@ void main(){
 const DROP_F = `#version 300 es
 precision highp float; in vec3 vC; out vec4 o; void main(){ vec2 k = max(vec2(0.0), 1.0 - abs(gl_PointCoord * 2.0 - 1.0)); o = vec4(vC * k.x * k.y, 1.0); }`;
 
+// puts a picture in its place under a crystal
+const LAY_V = `#version 300 es
+precision highp float; uniform vec4 uTo, uPart; out vec2 v;
+void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); v = uPart.xy + c * uPart.zw; gl_Position = vec4((uTo.xy + c * uTo.zw) * 2.0 - 1.0, 0.0, 1.0); }`;
+const LAY_F = `#version 300 es
+precision highp float; uniform sampler2D uTex; uniform float uLod; in vec2 v; out vec4 o; void main(){ o = vec4(textureLod(uTex, v, uLod).rgb, 1.0); }`;
 const COPY = `#version 300 es
 precision highp float; uniform sampler2D uTex; uniform vec2 uRes; out vec4 o; void main(){ o = textureLod(uTex, gl_FragCoord.xy / uRes, 0.0); }`;
 // onto the screen, as a layer above the page: the stones cover it, their shadow darkens it, the light they throw brightens it
@@ -292,7 +298,7 @@ function Engine(canvas) {
   if (!gl || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return null;
   const parallel = gl.getExtension('KHR_parallel_shader_compile'), prog = {};
   const want = (name, v, f) => { const p = gl.createProgram(), parts = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p); prog[name] = { p, parts, u: null }; };
-  want('studio', FULL, STUDIO); want('stone', STONE_V, SEE_STONE); want('shade', SHADE_V, SHADE_F); want('drop', DROP_V, DROP_F); want('copy', FULL, COPY); want('show', FULL, SHOW);
+  want('studio', FULL, STUDIO); want('stone', STONE_V, SEE_STONE); want('shade', SHADE_V, SHADE_F); want('drop', DROP_V, DROP_F); want('lay', LAY_V, LAY_F); want('copy', FULL, COPY); want('show', FULL, SHOW);
   const built = () => Object.values(prog).every(q => !parallel || gl.getProgramParameter(q.p, parallel.COMPLETION_STATUS_KHR));
   const use = name => {
     const q = prog[name];
@@ -344,7 +350,17 @@ function Engine(canvas) {
     },
     page(s, source) { if (!s.page) s.page = texture(1, 1, false, gl.LINEAR_MIPMAP_LINEAR); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.page); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.generateMipmap(gl.TEXTURE_2D); s.lod = Math.max(0, Math.log2(source.width / s.W) - 1); s.n = 0; },
     film(s, source) { if (!s.live) s.live = texture(1, 1, false, gl.LINEAR_MIPMAP_LINEAR); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.live); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.generateMipmap(gl.TEXTURE_2D); },
-    close(s) { for (const t of [s.one, s.sum, s.sum2, s.light, s.lightNow]) drop(t); if (s.page) gl.deleteTexture(s.page); if (s.live) gl.deleteTexture(s.live); },
+    // everything under a crystal, put together on the graphics chip: the page first, then every picture or film in its place
+    // list: [element, has it changed, where it goes (x, y, w, h, from 0 to 1), which part of it, how much smaller it gets]
+    under(s, base, list) {
+      const fill = (t, source, small) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); if (small) gl.generateMipmap(gl.TEXTURE_2D); };
+      if (!s.laid) { s.live = texture(s.W, s.H); s.laid = gl.createFramebuffer(); s.pics = new Map(); s.base = texture(1, 1); gl.bindFramebuffer(gl.FRAMEBUFFER, s.laid); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, s.live, 0); }
+      if (base) fill(s.base, base);
+      const all = list.map(([el, fresh, to, part, less]) => { const still = el.tagName === 'IMG'; let t = s.pics.get(el); if (!t) { t = texture(1, 1, false, still ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); s.pics.set(el, t); fresh = true; } if (fresh) fill(t, el, still); return [t, to, part, still ? Math.max(0, Math.log2(less) - 0.3) : 0]; });
+      gl.bindFramebuffer(gl.FRAMEBUFFER, s.laid); gl.viewport(0, 0, s.W, s.H); const q = use('lay');
+      for (const [t, to, part, lod] of [[s.base, [0, 0, 1, 1], [0, 0, 1, 1], 0], ...all]) { set(q, { uTex: t, uTo: to, uPart: part, uLod: lod }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    },
+    close(s) { if (s.laid) { gl.deleteFramebuffer(s.laid); gl.deleteTexture(s.base); s.pics.forEach(t => gl.deleteTexture(t)); } for (const t of [s.one, s.sum, s.sum2, s.light, s.lightNow]) drop(t); if (s.page) gl.deleteTexture(s.page); if (s.live) gl.deleteTexture(s.live); },
 
     // one more sample of the picture. moving: the stones, the light or the eye changed since the last one
     frame(s, stones, sun, eye, moving) {
@@ -607,18 +623,18 @@ class Table extends Loose {
 // data-weight="x y size sides shape": x and y are a place in the row (0 = left or top, 1 = right or bottom), size is its radius on a laptop screen
 class Weight extends Loose {
   constructor(row) {
-    const spec = row.dataset.weight.trim().split(/\s+/).map(Number);
+    const spec = ((innerWidth <= 860 && row.dataset.weightSmall) || row.dataset.weight).trim().split(/\s+/).map(Number);
     if (getComputedStyle(row).display === 'contents') { row = row.querySelector('.work'); spec[0] = 0.86; spec[1] = 0.7; }      // on a phone there are no rows: it lies on the first work
     super(row); this.spec = spec; this.shift = [[0, 0]]; this.u = 1;
     const cv = this.cv = document.createElement('canvas'), grip = this.grip = document.createElement('div'); cv.className = 'crystal'; grip.className = 'grip'; for (const x of [cv, grip]) x.setAttribute('aria-hidden', 'true');
-    this.ctx = cv.getContext('2d'); this.paper = document.createElement('canvas'); row.append(cv, grip); this.touch(grip);
+    this.ctx = cv.getContext('2d'); this.marks = new Map(); row.append(cv, grip); this.touch(grip);
   }
   at(e) { const R = this.box.getBoundingClientRect(), h = this.home || [0, 0]; return [e.clientX - R.left - h[0], e.clientY - R.top - h[1]]; }
   lie() { return [0, 0]; }                             // it always lies in the middle of its own picture: the picture moves with it
   break(i, p) { super.break(i, [p[0] - this.shift[0][0], p[1] - this.shift[0][1]]); }
   lay() {
     const [fx, fy, size, sides, seed] = this.spec, d = this.d = density(2), r = this.r = size * clamp(innerWidth / 1612, 0.44, 1.7), far = Math.ceil(r * 1.2), w = Math.ceil(r * 3.3);
-    this.s = E.open({ ...LOOK, w, h: w, d, pad: 10, mapScale: clamp(150 / r, 0.8, 2), drops: 1.9, coarse: 1.35, crumbs: 1.5, slant: 0.1, liveBox: [0, 0, w, w] }); this.cv.width = this.s.W; this.cv.height = this.s.H; this.paper.width = this.s.W; this.paper.height = this.s.H;
+    this.s = E.open({ ...LOOK, w, h: w, d, pad: 10, mapScale: clamp(150 / r, 0.8, 2), drops: 1.9, coarse: 1.35, crumbs: 1.5, slant: 0.1, liveBox: [0, 0, w, w] }); this.cv.width = this.s.W; this.cv.height = this.s.H; this.marks.clear();
     const R = this.box.getBoundingClientRect(); this.home = [R.width * fx - far, R.height * fy - far]; this.gems = [gem(far, far, r, sides, seed)]; this.hits = [null]; this.place();
     this.grip.style.clipPath = `polygon(${this.gems[0].poly.map(p => p.map(v => v.toFixed(1) + 'px').join(' ')).join(',')})`;
   }
@@ -626,24 +642,24 @@ class Weight extends Loose {
   place() {                                            // puts it where it lies, exactly on the pixels of the screen, and collects what is under it
     const R = this.box.getBoundingClientRect(), d = this.d, w = this.s.w, snap = (v, o) => Math.round((v + o) * d) / d - o, x = snap(this.home[0] + this.shift[0][0], R.left), y = snap(this.home[1] + this.shift[0][1], R.top);
     for (const el of [this.cv, this.grip]) el.style.cssText += `;left:${x}px;top:${y}px;width:${w}px;height:${w}px`;
-    this.spot = [x, y]; this.base = words(this.box, { x: R.left + x, y: R.top + y, w, h: w, d }); this.times = null;
+    this.spot = [x, y]; this.base = words(this.box, { x: R.left + x, y: R.top + y, w, h: w, d }); this.done = false;
   }
-  collect() {
-    const R = this.box.getBoundingClientRect(), [X, Y] = this.spot, W = this.s.w, under = [...this.box.querySelectorAll('.work img, .work video')].map(m => [m, m.getBoundingClientRect()]).filter(([, b]) => b.right > R.left + X && b.left < R.left + X + W && b.bottom > R.top + Y && b.top < R.top + Y + W);
-    const key = under.map(([m]) => m.tagName === 'VIDEO' ? (m.readyState >= 2 ? m.currentTime : -1) : m.complete && m.naturalWidth ? 1 : 0).join(); if (key === this.times) return false; this.times = key;
-    const x = this.paper.getContext('2d'), d = this.d; x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(this.base, 0, 0); x.setTransform(d, 0, 0, d, -(R.left + this.spot[0]) * d, -(R.top + this.spot[1]) * d);
-    for (const [m, b] of under) {
-      const film = m.tagName === 'VIDEO', src = film && m.readyState < 2 ? this.poster(m) : m, mw = src && (src.videoWidth || src.naturalWidth), mh = src && (src.videoHeight || src.naturalHeight); if (!mw) { if (m === m.parentNode.firstElementChild) { x.fillStyle = '#efefef'; x.fillRect(b.left, b.top, b.width, b.height); } continue; }
-      const k = Math.max(b.width / mw, b.height / mh), sw = b.width / k, sh = b.height / k; x.drawImage(src, (mw - sw) / 2, (mh - sh) / 2, sw, sh, b.left, b.top, b.width, b.height);
+  collect() {                                          // true when something under it moved on
+    const R = this.box.getBoundingClientRect(), [X, Y] = this.spot, L = R.left + X, T = R.top + Y, W = this.s.w, list = []; let any = !this.done;
+    for (const a of this.box.querySelectorAll('.work a')) {
+      const b = a.getBoundingClientRect(); if (b.right < L || b.left > L + W || b.bottom < T || b.top > T + W) continue;
+      const films = [...a.querySelectorAll('img, video')].filter(m => m.tagName === 'IMG' ? m.complete && m.naturalWidth : m.readyState >= 2), m = films.pop() || (a.querySelector('video') && this.poster(a.querySelector('video'))); if (!m) continue;
+      const mw = m.videoWidth || m.naturalWidth, mh = m.videoHeight || m.naturalHeight, k = Math.max(b.width / mw, b.height / mh), w = b.width / k / mw, h = b.height / k / mh, key = m.currentTime || 0, fresh = this.marks.get(m) !== key;
+      if (fresh) { this.marks.set(m, key); any = true; } list.push([m, fresh, [(b.left - L) / W, (b.top - T) / W, b.width / W, b.height / W], [(1 - w) / 2, (1 - h) / 2, w, h], 1 / (k * this.d)]);
     }
-    return true;
+    if (any) E.under(this.s, this.done ? null : this.base, list); this.done = true; return any;
   }
-  poster(m) { if (!m.firstPicture) { m.firstPicture = new Image(); m.firstPicture.onload = () => { this.times = null; wake(this); }; m.firstPicture.src = m.poster; } return m.firstPicture.complete ? m.firstPicture : null; }
+  poster(m) { if (!m.firstPicture) { m.firstPicture = new Image(); m.firstPicture.onload = () => { this.done = false; wake(this); }; m.firstPicture.src = m.poster; } return m.firstPicture.complete ? m.firstPicture : null; }
   step(t) {
     if (!this.seen || document.hidden) return false;
     if (!this.s) { if (!E || off) return false; if (!E.ready) return true; this.lay(); }
     if (this.drag && this.drag.far) this.place();
-    const s = this.s, busy = this.now(t), moving = this.follow() || busy[1], fresh = this.collect(); if (fresh) E.film(s, this.paper);
+    const s = this.s, busy = this.now(t), moving = this.follow() || busy[1], fresh = this.collect();
     if (moving || fresh || s.n < 64) { E.frame(s, busy[0], this.sun, [s.w / 2 + this.gaze[0], s.h / 2 + this.gaze[1], 4200], moving); E.show(s, this.ctx); }
     if (!this.on && s.n >= 6) { this.on = true; this.cv.classList.add('lit'); }
     return true;
