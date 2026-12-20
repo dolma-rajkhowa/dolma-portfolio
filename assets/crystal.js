@@ -99,18 +99,15 @@ vec3 studio(vec3 d){ vec3 a = d / (abs(d.x) + abs(d.y) + max(d.z, 0.0001)); retu
 const STONE_V = `#version 300 es
 precision highp float; in vec2 aPos; uniform vec4 uBox;
 void main(){ vec2 p = (aPos - uBox.xy) / uBox.zw; gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0); }`;
-// while things move the picture is worked out like a chessboard: the white squares now, the black ones in the next picture. Nobody sees it, and it is twice as fast
-const TURN = `uniform int uTurn; bool wait(){ ivec2 b = ivec2(gl_FragCoord.xy) >> 3; return uTurn >= 0 && ((b.x + b.y + uTurn) & 1) == 0; }`;
 const stoneShader = lens => `#version 300 es
 ${COMMON}${PAPER}
-uniform vec2 uRes, uJitter; uniform vec3 uEye; uniform float uGain; ${TURN} layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2;
+uniform vec2 uRes, uJitter; uniform vec3 uEye; uniform float uGain; layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2;
 ${lens ? `vec3 best = vec3(0.0), from = vec3(0.0), to = vec3(0.0);` : `vec3 sumS = vec3(0.0), sumL = vec3(0.0);
 void see(vec3 p, vec3 d, vec3 w){
   if (d.z < -0.0008){ vec3 live, c = paperAt(p.xy - d.xy * (max(p.z, 0.0) / d.z), live) * w; sumS += c; sumL += c * live; }
   else sumS += studio(d) * w;
 }`}
 void main(){
-  if (wait()) discard;
   vec2 px = uBox.xy + (vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) + uJitter) / uRes * uBox.zw;
   vec3 d = normalize(vec3((px - uEye.xy) / uEye.z, -1.0)), ro = vec3(px, 0.0) - d * (uTop / -d.z), n; float t;
   if (!enter(ro, d, t, n)) discard;
@@ -199,8 +196,17 @@ void main(){
   vec3 line = uBlue * k, t = mix(c.rgb, abs((line - dot(line, vec3(0.299, 0.587, 0.114))) - (c.rgb - c.a)) + 0.5, k);
   o = vec4(clamp(vec3(0.0196, 0.0196, 0.0314) / max(1.0 - t, 0.003), 0.0, 1.0), 1.0);
 }`;
+// while things move, the picture is worked out in halves, like the white and the black squares of a very fine chessboard (2 x 2 points each).
+// The squares whose turn it is not are filled from the four squares around them. Twice as fast, and nobody sees it
+const BOARD = `#version 300 es
+precision highp float; precision highp int; layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2; void main(){ ivec2 p = ivec2(gl_FragCoord.xy) >> 1; if (((p.x + p.y) & 1) == 0) discard; o = o2 = vec4(0.0); }`;
 const COPY = `#version 300 es
-precision highp float; precision highp int; uniform sampler2D uTex; uniform vec2 uRes; ${TURN} out vec4 o; void main(){ if (wait()) discard; o = textureLod(uTex, gl_FragCoord.xy / uRes, 0.0); }`;
+precision highp float; precision highp int; uniform sampler2D uTex; uniform int uTurn; out vec4 o;
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy), b = p >> 1;
+  if (uTurn >= 0 && ((b.x + b.y) & 1) != uTurn) o = 0.25 * (texelFetch(uTex, p + ivec2(2, 0), 0) + texelFetch(uTex, p - ivec2(2, 0), 0) + texelFetch(uTex, p + ivec2(0, 2), 0) + texelFetch(uTex, p - ivec2(0, 2), 0));
+  else o = texelFetch(uTex, p, 0);
+}`;
 // onto the screen, as a layer above the page: the stones cover it, their shadow darkens it, the light they throw brightens it
 const SHOW = `#version 300 es
 precision highp float; uniform sampler2D uTex, uTex2, uFar, uPage, uLive, uLight; uniform vec2 uRes; uniform vec4 uBox, uMapBox, uLiveBox; uniform float uLod, uStill; out vec4 o;
@@ -333,7 +339,7 @@ function Engine(canvas) {
   if (!gl || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return null;
   const parallel = gl.getExtension('KHR_parallel_shader_compile'), prog = {};
   const want = (name, v, f) => { const p = gl.createProgram(), parts = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p); prog[name] = { p, parts, u: null }; };
-  want('studio', FULL, STUDIO); want('stone', STONE_V, SEE_STONE); want('lens', STONE_V, LENS); want('shade', SHADE_V, SHADE_F); want('drop', DROP_V, DROP_F); want('weave', FULL, WEAVE); want('level', FULL, LEVEL); want('line', FULL, LINE); want('copy', FULL, COPY); want('show', FULL, SHOW);
+  want('studio', FULL, STUDIO); want('stone', STONE_V, SEE_STONE); want('lens', STONE_V, LENS); want('shade', SHADE_V, SHADE_F); want('drop', DROP_V, DROP_F); want('weave', FULL, WEAVE); want('level', FULL, LEVEL); want('line', FULL, LINE); want('copy', FULL, COPY); want('board', FULL, BOARD); want('show', FULL, SHOW);
   const built = () => Object.values(prog).every(q => !parallel || gl.getProgramParameter(q.p, parallel.COMPLETION_STATUS_KHR));
   const use = name => {
     const q = prog[name];
@@ -361,7 +367,12 @@ function Engine(canvas) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); t.tex.forEach((x, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, x, 0)); gl.drawBuffers(t.tex.map((x, i) => gl.COLOR_ATTACHMENT0 + i));
     gl.clearColor(c, c, c, c); gl.clear(gl.COLOR_BUFFER_BIT); return t;
   };
-  const drop = t => { if (!t) return; t.tex.forEach(x => gl.deleteTexture(x)); gl.deleteFramebuffer(t.fb); };
+  const drop = t => { if (!t) return; t.tex.forEach(x => gl.deleteTexture(x)); if (t.board) gl.deleteRenderbuffer(t.board); gl.deleteFramebuffer(t.fb); };
+  const halves = t => {                                  // writes the chessboard into the stencil of a target
+    t.board = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, t.board); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, t.w, t.h); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, t.board);
+    gl.viewport(0, 0, t.w, t.h); gl.stencilMask(255); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false);
+    bare(); use('board'); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.colorMask(true, true, true, true); gl.stencilMask(0); gl.disable(gl.STENCIL_TEST);
+  };
   const buffer = gl.createBuffer(); gl.bindVertexArray(gl.createVertexArray()); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   const shape = (q, pts, mode) => { gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts.flat()), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(q.pos); gl.vertexAttribPointer(q.pos, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(mode, 0, pts.length); };
   const bare = () => { for (let i = 0; i < 2; i++) gl.disableVertexAttribArray(i); };
@@ -381,7 +392,7 @@ function Engine(canvas) {
       const s = { ...o, W: Math.max(1, Math.round(o.w * o.d)), H: Math.max(1, Math.round(o.h * o.d)), map: [-o.pad, -o.pad, o.w + 2 * o.pad, o.h + 2 * o.pad], n: 0, ln: 0, page: null, live: null, liveBox: o.liveBox || [0, 0, 1e-6, 1e-6] };
       const k = Math.min(o.mapScale, Math.sqrt(1.2e6 / (s.map[2] * s.map[3]))); s.k = k; s.mw = Math.ceil(s.map[2] * k); s.mh = Math.ceil(s.map[3] * k);
       const many = o.liveBox ? 2 : 1; s.two = many === 2;
-      s.one = target(s.W, s.H, 2, 0); s.sum = target(s.W, s.H, 1, 0); if (s.two) s.sum2 = target(s.W, s.H, 1, 0); s.light = target(s.mw, s.mh, 1, 1); s.lightNow = target(s.mw, s.mh, 1, 1);
+      s.one = target(s.W, s.H, 2, 0); s.sum = target(s.W, s.H, 1, 0); if (s.two) { s.sum2 = target(s.W, s.H, 1, 0); halves(s.one); } s.light = target(s.mw, s.mh, 1, 1); s.lightNow = target(s.mw, s.mh, 1, 1);
       return s;
     },
     page(s, source) { if (!s.page) s.page = texture(1, 1, false, gl.LINEAR_MIPMAP_LINEAR); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.page); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.generateMipmap(gl.TEXTURE_2D); s.lod = Math.max(0, Math.log2(source.width / s.W) - 1); s.n = 0; },
@@ -400,8 +411,8 @@ function Engine(canvas) {
     close(s) { for (const t of [s.one, s.sum, s.sum2, s.light, s.lightNow]) drop(t); if (s.page) gl.deleteTexture(s.page); if (s.word) { for (const t of ['woven', 'level', 'done']) drop(s.word[t]); for (const t of ['tiles', 'mask', 'map']) gl.deleteTexture(s.word[t]); } },
 
     // all stones, seen from above
-    draw(s, name, stones, more) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, s.one.fb); gl.viewport(0, 0, s.W, s.H); this.only(s); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    draw(s, name, stones, more, turn = -1) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, s.one.fb); gl.viewport(0, 0, s.W, s.H); this.only(s); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (turn >= 0) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, turn, 255); }
       const q = use(name); set(q, { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uBox: [0, 0, s.w, s.h], uMapBox: s.map, uPage: s.page || white, uLight: s.light.tex[0], uLive: s.live || white, uLiveBox: s.live ? s.liveBox : [0, 0, 1e-6, 1e-6], uStudio: s.ends ? studio2 : studio, uLod: s.lod || 0, uRes: [s.W, s.H], uGain: s.gain || 1, ...more });
       for (const z of stones) {
         const grow = 2 + z.top * (s.slant || 0.02) * 1.6, out = z.poly.map(p => { const l = Math.hypot(p[0] - z.c[0], p[1] - z.c[1]) || 1; return [p[0] + (p[0] - z.c[0]) / l * grow, p[1] + (p[1] - z.c[1]) / l * grow]; });
@@ -410,17 +421,17 @@ function Engine(canvas) {
         for (const t of z.strips) { set(q, { uP: t.data, uN: t.n }); const p = clip(clip(out, 1, 0, t.b), -1, 0, -t.a); for (const part of t.a >= x0 && t.b <= x1 ? [clip(p, 0, 1, y0), clip(p, 0, -1, -y1)] : [p]) if (part.length > 2) shape(q, part, gl.TRIANGLE_FAN); }
         set(q, { uN: 2 }); shape(q, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], gl.TRIANGLE_FAN);       // the clear middle only needs its top and its floor
       }
-      bare(); gl.disable(gl.SCISSOR_TEST);
+      bare(); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST);
     },
     only(s) { if (s.part) { const [x, y, w, h] = s.part, d = s.d; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(x * d), Math.floor(s.H - (y + h) * d), Math.ceil(w * d), Math.ceil(h * d)); } },      // the part of the picture where crystal can be
     // once everything lies still, the way of the light through the crystal is written down. From then on only the word has to be drawn anew
-    rest(s, stones, eye) { if (!s.still) { this.draw(s, 'lens', stones, { uEye: eye, uJitter: [0, 0], uWave: 0.5, uTurn: -1 }); s.still = true; } },
+    rest(s, stones, eye) { if (!s.still) { this.draw(s, 'lens', stones, { uEye: eye, uJitter: [0, 0], uWave: 0.5 }); s.still = true; } },
 
     // one more sample of the picture. moving: the stones, the light or the eye changed since the last one
     frame(s, stones, sun, eye, moving) {
       if (moving) { s.n = Math.min(s.n, 1); s.ln = Math.min(s.ln, 2); }
       const [a, b, wave, turn, r] = SEQ[(s.i = (s.i || 0) + 1) % 64], L = { uBend: CRYSTAL.bend, uFire: CRYSTAL.fire, uAbsorb: s.absorb || [0.0007, 0.0006, 0.0004], uWave: wave, uBox: [0, 0, s.w, s.h], uMapBox: s.map };
-      const turns = moving && s.word && s.n > 0 ? s.i % 2 : -1, accumulate = (into, tex, w, h, n, part) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); if (part) this.only(s); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uRes: [w, h], uTurn: part ? turns : -1 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); };
+      const turns = moving && s.one.board && s.n > 0 ? s.i % 2 : -1, accumulate = (into, tex, w, h, n, part) => { gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb); gl.viewport(0, 0, w, h); if (part) this.only(s); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, n); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); set(use('copy'), { uTex: tex, uTurn: part ? turns : -1 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); };
       if (s.ln < 48 && !(s.i % 2 && (moving ? s.ln > 1 && s.word : s.slow))) {
         const soft = s.soft === undefined ? 0.05 : s.soft, rad = soft * Math.sqrt(r), sn = norm([sun[0] + Math.cos(turn * 6.283) * rad, sun[1] + Math.sin(turn * 6.283) * rad, sun[2]]), off = z => [-sn[0] / sn[2] * z, -sn[1] / sn[2] * z], amb = s.ambient === undefined ? 1 - CRYSTAL.shadow : s.ambient;
         gl.bindFramebuffer(gl.FRAMEBUFFER, s.lightNow.fb); gl.viewport(0, 0, s.mw, s.mh); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -456,7 +467,7 @@ function Engine(canvas) {
         }
         gl.disable(gl.BLEND); s.ln++; accumulate(s.light, s.lightNow.tex[0], s.mw, s.mh, Math.max(1 / s.ln, moving ? 0.34 : 0.02));
       }
-      this.draw(s, 'stone', stones, { ...L, uEye: eye, uJitter: moving && s.n < 2 ? [0, 0] : [a - 0.5, b - 0.5], uTurn: turns }); s.still = false;
+      this.draw(s, 'stone', stones, { ...L, uEye: eye, uJitter: moving && s.n < 2 ? [0, 0] : [a - 0.5, b - 0.5] }, turns); s.still = false;
       s.n++;
       accumulate(s.sum, s.one.tex[0], s.W, s.H, Math.max(1 / s.n, moving ? (turns < 0 ? 0.5 : 0.7) : 0.016), true); if (s.two) accumulate(s.sum2, s.one.tex[1], s.W, s.H, s.n < 3 ? 1 / s.n : 0.5, true);
     },
@@ -578,6 +589,7 @@ class Plate {
 }
 // polishes the buttons one after the other, the ones on the screen first
 const polisher = { now: null, step() {
+  if (slabs.some(b => b.hit)) return true;              // the big word is breaking: the tabs wait
   if (this.now && this.now.s && this.now.quiet) { for (let i = 0; i < 5 && this.now.s; i++) this.now.step(0); return true; }
   const el = waiting.values().next().value; if (!el) return false;
   waiting.delete(el); const p = plate(el); if (!p.s && p.lay()) { p.quiet = true; this.now = p; } return true;
@@ -660,7 +672,7 @@ class Slab {
     const px = this.whole[0].poly.map(p => p[0]), py = this.whole[0].poly.map(p => p[1]); s.part = [Math.min(...px) - 34, Math.min(...py) - 34, Math.max(...px) - Math.min(...px) + 68, Math.max(...py) - Math.min(...py) + 68];
   }
   break(x, y) {
-    if (!this.s || this.hit) return; const r = this.box.getBoundingClientRect(), size = Math.min(0.5 * r.width, 1.05 * r.height) / this.u;
+    if (!this.s || this.hit) return; this.opened = true; const r = this.box.getBoundingClientRect(), size = Math.min(0.5 * r.width, 1.05 * r.height) / this.u;
     this.hit = { t: 0, size, parts: crack(this.whole[0], x / this.u + this.at[0], y / this.u + this.at[1], size, dice(Math.random() * 1e9 | 0), { all: true, bevel: 3, gap: 2.4, slant: 0.09, lean: 0.03 }) }; wake(this);
   }
   follow() {                                           // true while the light is still on its way
@@ -684,8 +696,8 @@ class Slab {
     const eye = [s.w / 2 + this.gaze[0], s.h / 2 + this.gaze[1], 2000];
     if (moving || s.n < 64) { E.frame(s, stones, this.sun, eye, moving); E.show(s, this.ctx); } else if (fresh || !s.still) { E.rest(s, stones, eye); E.show(s, this.ctx); }
     if (!this.on && s.n >= 6 && s.live) { this.on = true; this.since = t; this.box.classList.add('lit'); }
-    // like hello: one crack by itself when the page opens, once the tabs are ready. Not on a slow computer, and not later, when somebody is already reading
-    if (this.on && !this.opened && t - this.since > 0.9 && !waiting.size) { this.opened = true; const r = this.box.getBoundingClientRect(); if (CRYSTAL.openingCrack && !b && thrift === 1 && !s.slow && performance.now() < 9000 && r.top > -0.3 * r.height) this.break(r.width * 0.4, r.height * 0.45); }
+    // like hello: one crack by itself, a moment after the page has opened. Not on a slow computer, and not later, when somebody is already reading
+    if (this.on && !this.opened && t - this.since > 1.1) { this.opened = true; const r = this.box.getBoundingClientRect(); if (CRYSTAL.openingCrack && thrift === 1 && this.pace < 0.035 && performance.now() < 9000 && r.top > -0.3 * r.height) this.break(r.width * 0.4, r.height * 0.45); }
     return true;
   }
   end() { if (this.s && E) E.close(this.s); this.s = this.hit = null; this.on = false; this.box.classList.remove('lit'); if (this.cv) this.cv.remove(); this.cv = null; }
