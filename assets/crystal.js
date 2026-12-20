@@ -634,7 +634,7 @@ class Weight extends Loose {
   break(i, p) { super.break(i, [p[0] - this.shift[0][0], p[1] - this.shift[0][1]]); }
   lay() {
     const [fx, fy, size, sides, seed] = this.spec, d = this.d = density(2), r = this.r = size * clamp(innerWidth / 1612, 0.44, 1.7), far = Math.ceil(r * 1.2), w = Math.ceil(r * 3.3);
-    this.s = E.open({ ...LOOK, w, h: w, d, pad: 10, mapScale: clamp(150 / r, 0.8, 2), drops: 1.9, coarse: 1.35, crumbs: 1.5, slant: 0.1, liveBox: [0, 0, w, w] }); this.cv.width = this.s.W; this.cv.height = this.s.H; this.marks.clear();
+    this.s = E.open({ ...LOOK, w, h: w, d, pad: 10, mapScale: clamp(120 / r, 0.75, 1.5), drops: 1.9, coarse: 1.35, crumbs: 1.5, slant: 0.1, liveBox: [0, 0, w, w] }); this.cv.width = this.s.W; this.cv.height = this.s.H; this.marks.clear();
     const R = this.box.getBoundingClientRect(); this.home = [R.width * fx - far, R.height * fy - far]; this.gems = [gem(far, far, r, sides, seed)]; this.hits = [null]; this.place();
     this.grip.style.clipPath = `polygon(${this.gems[0].poly.map(p => p.map(v => v.toFixed(1) + 'px').join(' ')).join(',')})`;
   }
