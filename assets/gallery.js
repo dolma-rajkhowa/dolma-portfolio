@@ -122,6 +122,7 @@ const show = i => {
 
   const here = a.closest('.room'), room = 'quiet' in here.dataset ? '' : here.querySelector('h2').textContent, note = a.parentNode.querySelector('figcaption');
   name.textContent = note ? note.firstChild.textContent.trim() + (note.querySelector(':scope > span') ? ', ' + note.querySelector(':scope > span').textContent : '') : room;
+  name.replaceChildren(...[...name.textContent].map(c => { if (c === ' ') return ' '; const i = document.createElement('i'); i.textContent = c; return i; })); name.classList.add('say');      // the name, letter by letter in hello's colours
 };
 const open = a => {
   if (view.open) return;

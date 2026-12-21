@@ -93,6 +93,11 @@ ul { list-style: none; }
   clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px); rotate: -1.2deg; }
 .hang > .row > .work:nth-child(even) figcaption, .stack > .work:nth-child(even) figcaption { margin-left: auto; margin-right: 12px; rotate: 1.2deg; }
 .work figcaption span { color: var(--quiet); }
+.say { font-weight: inherit; }                    /* names, letter by letter in hello's colours: its small print cousin, dark enough to read */
+.say i { font-style: normal; color: #c4007f; }
+.say i:nth-child(6n+2) { color: #2a1cf0; } .say i:nth-child(6n+3) { color: #00873a; } .say i:nth-child(6n+4) { color: #d4001a; }
+.say i:nth-child(6n+5) { color: #7a1fe0; } .say i:nth-child(6n) { color: #c94a00; }
+.say i:nth-child(4n+2) { position: relative; top: -.07em; } .say i:nth-child(5n+4) { position: relative; top: .05em; }
 .work > .sound { float: right; margin: 10px 0 6px 18px; height: 38px; padding: 0 15px; font-size: 16px; --cut: .56; --out: 21px; --side: 50px; --end: 36px; }       /* films with music: a small crystal under them */
 .work > .sound span { color: var(--ink); }
 
