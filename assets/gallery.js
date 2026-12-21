@@ -19,7 +19,7 @@ const run = v => asked.then(() => {
   if (!onScreen.has(v) || viewing) return;
   v.preload = 'auto'; v.play().then(() => {
     if (sharp && v.dataset.sharp) better(v, v.dataset.sharp);
-    else if (v.dataset.full && v.getBoundingClientRect().width * devicePixelRatio > v.videoWidth * 1.3) better(v, v.dataset.full);     // a 4k or very big screen gets the full film on the wall too
+    else if (v.dataset.full && v.getBoundingClientRect().width * devicePixelRatio > v.videoWidth * 1.1) better(v, v.dataset.full);     // a 4k or very big screen gets the full film on the wall too
   }, () => {});
 });
 const better = (v, src) => {                              // the sharper film loads behind the light one and takes its place once it can play through
@@ -38,6 +38,11 @@ const watch = new IntersectionObserver(list => {
   }
 }, { threshold: 0.1 });
 document.querySelectorAll('.work video').forEach(v => watch.observe(v));
+// films one screen below start loading early, so they are ready to play the moment they arrive: less waiting, no black boxes
+const near = new IntersectionObserver(list => {
+  for (const { target: v, isIntersecting } of list) if (isIntersecting && v.preload === 'none' && !saving) { v.preload = 'auto'; v.load(); near.unobserve(v); }
+}, { rootMargin: '100% 0px' });
+document.querySelectorAll('.work video').forEach(v => near.observe(v));
 
 // films with music: the crystal under them turns the sound on and off. Only one film is loud at a time, and leaving the screen makes it quiet again
 const loud = new Map();
