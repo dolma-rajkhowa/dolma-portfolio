@@ -1231,19 +1231,30 @@ function openingCrack() {
   crackAt(x, y, seeded(PAGE.openingSeed));
 }
 
-// ---- pointer: move = the lamp follows, tap = the glass cracks ----
+// ---- pointer: move = the lamp follows, tap = the glass cracks, drag = it cracks all along the way ----
 function follow(e) {
   if (!P.glass.lampFollows) return;
   lampGoal = [clamp(e.clientX / W, 0, 1), clamp(e.clientY / H, 0, 1)];
 }
 window.addEventListener('pointermove', follow, { passive: true });
+let drag = null;                                                    // drag = a line of cracks follows the mouse or the finger
 canvas.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
   root.classList.add('touched');
   play();
   follow(e);
   crackAt(e.clientX, e.clientY);
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 });
+canvas.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < Math.min(W, H) * .2) return;      // spaced out, so the three cracks that can live at once spread along the drag
+  drag.x = e.clientX; drag.y = e.clientY;
+  crackAt(e.clientX, e.clientY);
+});
+const letGo = e => { if (drag && e.pointerId === drag.id) drag = null; };
+canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
 
 window.addEventListener('pointerup', play, { passive: true });      // phones only count a finished tap as permission to play
 

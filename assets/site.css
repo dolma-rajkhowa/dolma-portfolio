@@ -4,7 +4,7 @@
 
    What you may want to change is in the first 30 lines. */
 
-:root {
+:root { text-transform: lowercase;
   --paper: #ffffff;
   --ink: #0a0a0a;                          /* words */
   --quiet: #6b6b6b;                        /* small words that matter less */
@@ -87,10 +87,14 @@ ul { list-style: none; }
 .work { position: relative; }
 .work a { position: relative; display: block; aspect-ratio: var(--a); overflow: hidden; background: #efefef; }
 .work a > img, .work a > video { position: absolute; inset: 0; height: 100%; object-fit: cover; }
-.work figcaption { padding-top: .7em; font-size: var(--small); line-height: 1.35; }
+.work figcaption {          /* the name hangs on the lower edge of the work like a tag: a small cut plate, half on the work, half off, with a thread of hello's colour */
+  position: relative; z-index: 1; width: fit-content; max-width: calc(100% - 24px); margin: calc(-.85em - 5px) 0 0 12px; padding: .42em .72em .46em;
+  font-size: var(--small); line-height: 1.2; background: linear-gradient(90deg, #ff3d6e, #ffb000 30%, #2ee6c4 65%, #5b6cff) top / 100% 2px no-repeat, #fff;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px); rotate: -1.2deg; }
+.hang > .row > .work:nth-child(even) figcaption, .stack > .work:nth-child(even) figcaption { margin-left: auto; margin-right: 12px; rotate: 1.2deg; }
 .work figcaption span { color: var(--quiet); }
-.work figcaption .sound { float: right; margin: 14px 0 6px 18px; height: 38px; padding: 0 15px; font-size: 16px; --cut: .56; --out: 21px; --side: 50px; --end: 36px; }       /* films with music: a small crystal under them */
-.work figcaption .sound span { color: var(--ink); }
+.work > .sound { float: right; margin: 10px 0 6px 18px; height: 38px; padding: 0 15px; font-size: 16px; --cut: .56; --out: 21px; --side: 50px; --end: 36px; }       /* films with music: a small crystal under them */
+.work > .sound span { color: var(--ink); }
 
 .foot { margin-top: clamp(96px, 12vw, 260px); padding: clamp(16px, 1.5vw, 30px) 0 clamp(40px, 4.4vw, 90px); border-top: 1px solid var(--ink); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
 .foot .say { grid-column: 1 / span 6; margin: -.06em 0 0 calc(-1em * var(--nudge, .04)); font-size: var(--title); line-height: .94; letter-spacing: -.05em; text-decoration: none; justify-self: start; }

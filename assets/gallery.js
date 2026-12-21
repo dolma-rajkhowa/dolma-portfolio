@@ -17,9 +17,12 @@ const onScreen = new Set();
 let viewing = false;
 const run = v => asked.then(() => {
   if (!onScreen.has(v) || viewing) return;
-  v.preload = 'auto'; v.play().then(() => { if (sharp && v.dataset.sharp) better(v); }, () => {});
+  v.preload = 'auto'; v.play().then(() => {
+    if (sharp && v.dataset.sharp) better(v, v.dataset.sharp);
+    else if (v.dataset.full && v.getBoundingClientRect().width * devicePixelRatio > v.videoWidth * 1.3) better(v, v.dataset.full);     // a 4k or very big screen gets the full film on the wall too
+  }, () => {});
 });
-const better = v => {                              // the sharper film loads behind the light one and takes its place once it can play through
+const better = (v, src) => {                              // the sharper film loads behind the light one and takes its place once it can play through
   const full = document.createElement('video');
   Object.assign(full, { muted: true, loop: true, playsInline: true, preload: 'auto' });
   full.setAttribute('aria-hidden', 'true');
@@ -27,7 +30,7 @@ const better = v => {                              // the sharper film loads beh
     full.addEventListener('seeked', () => { v.after(full); watch.unobserve(v); onScreen.delete(v); watch.observe(full); setTimeout(() => v.pause(), 400); }, { once: true });
     full.currentTime = v.currentTime % full.duration || 0.01;
   }, { once: true });
-  full.src = v.dataset.sharp; delete v.dataset.sharp;
+  full.src = src; delete v.dataset.sharp; delete v.dataset.full;
 };
 const watch = new IntersectionObserver(list => {
   for (const { target: v, isIntersecting } of list) {
