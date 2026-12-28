@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>dolma rajkhowa | touchdesigner + new media designer</title>
+  <meta name="description" content="Portfolio of Dolma Rajkhowa (Vodra), a TouchDesigner and new media designer in Mumbai.">
+  <meta name="theme-color" content="#ffffff">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="dolma rajkhowa | touchdesigner + new media designer">
+  <meta property="og:description" content="hello. touch the glass.">
+  <meta property="og:url" content="https://dolma-rajkhowa.github.io/dolma-portfolio/">
+  <meta property="og:image" content="https://dolma-rajkhowa.github.io/dolma-portfolio/assets/hello-share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="assets/hello-icon.png">
+  <link rel="preload" as="image" href="assets/crystal/plate-l-10.webp" media="(max-resolution: 1.2dppx)">
+  <link rel="preload" as="image" href="assets/crystal/plate-l-15.webp" media="(min-resolution: 1.201dppx) and (max-resolution: 1.799dppx)">
+  <link rel="preload" as="image" href="assets/crystal/plate-l-20.webp" media="(min-resolution: 1.8dppx) and (max-resolution: 2.599dppx)">
+  <link rel="preload" as="image" href="assets/crystal/plate-l-30.webp" media="(min-resolution: 2.6dppx)">
+  <link rel="preload" as="image" href="assets/hello-first.webp">
+  <link rel="stylesheet" href="assets/site.css?v=22">
+</head>
+<body class="cover">
+
+  <div class="art" aria-hidden="true">
+    <img id="hello-still" src="assets/hello-still.webp" width="872" height="328" alt="" fetchpriority="high">
+    <video id="hello-video" muted loop playsinline preload="none" tabindex="-1">
+      <source src="assets/hello-loop.av1.mp4" type='video/mp4; codecs="av01.0.04M.08"'>
+      <source src="assets/hello-loop.mp4" type='video/mp4; codecs="avc1.640028"'>
+    </video>
+    <canvas id="glass" data-first="assets/hello-first.webp" data-texture="assets/hello-texture.webp?v=3"></canvas>
+  </div>
+  <p class="glass-note" aria-hidden="true">^ it’s just glass</p>
+
+  <header class="top">
+    <a href="index.html">dolma rajkhowa</a>
+    <nav aria-label="contact">
+      <a href="https://www.instagram.com/vodra.bloops/">instagram</a>
+      <a href="mailto:dolmarajkhowa@gmail.com">email</a>
+    </nav>
+  </header>
+
+  <main class="band">
+    <h1 class="sr-only">hello</h1>
+    <p>i’m dolma, a touchdesigner and new media designer in mumbai. i make textures, noise, glitches and tiny animations. <span class="hint"><span class="ask">tap with caution.</span><span class="oops" aria-hidden="true">oops.</span></span></p>
+    <nav aria-label="pages">
+      <a class="plate large" href="portfolio.html"><span>portfolio</span></a>
+      <a class="plate large" href="resume.html"><span>résumé</span></a>
+    </nav>
+  </main>
+
+  <script src="assets/hello-look.js?v=22"></script>
+  <script src="assets/hello-glass.js?v=7"></script>
+  <script src="assets/crystal.js?v=22"></script>
+</body>
+</html>
